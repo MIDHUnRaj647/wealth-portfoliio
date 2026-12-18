@@ -106,8 +106,9 @@ const server = http.createServer((req, res) => {
             return;
         }
         const candidates = rawSym.includes('.') ? [rawSym] : [`${rawSym}.NS`, `${rawSym}.BO`, rawSym];
+        const hosts = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
 
-        const tryFetchSymbol = (idx) => {
+        const tryFetchSymbol = (idx, hostIdx = 0) => {
             if (idx >= candidates.length) {
                 res.writeHead(404, { 'Content-Type': 'application/json' });
                 res.end(JSON.stringify({ error: `Symbol ${rawSym} not found` }));
@@ -115,7 +116,7 @@ const server = http.createServer((req, res) => {
             }
             const sym = candidates[idx];
             const options = {
-                hostname: 'query1.finance.yahoo.com',
+                hostname: hosts[hostIdx],
                 path: `/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=5d`,
                 headers: { 'User-Agent': 'Mozilla/5.0' }
             };
@@ -141,9 +142,19 @@ const server = http.createServer((req, res) => {
                             return;
                         }
                     } catch (e) { }
-                    tryFetchSymbol(idx + 1);
+                    if (hostIdx + 1 < hosts.length) {
+                        tryFetchSymbol(idx, hostIdx + 1);
+                    } else {
+                        tryFetchSymbol(idx + 1, 0);
+                    }
                 });
-            }).on('error', () => tryFetchSymbol(idx + 1));
+            }).on('error', () => {
+                if (hostIdx + 1 < hosts.length) {
+                    tryFetchSymbol(idx, hostIdx + 1);
+                } else {
+                    tryFetchSymbol(idx + 1, 0);
+                }
+            });
         };
 
         tryFetchSymbol(0);
