@@ -1967,12 +1967,18 @@ async function fetchNav(idx, silent = false) {
     }
 
     const targetUrl = `https://api.mfapi.in/mf/${code}/latest`;
+    const proxyBase = (window.APP_SETTINGS && typeof window.APP_SETTINGS.marketProxyUrl === 'string')
+        ? window.APP_SETTINGS.marketProxyUrl.trim().replace(/\/+$/, '')
+        : '';
     const endpoints = [];
     // If running on our local Node server (port 3000), use local proxy first
     if (window.location.port === '3000') {
         endpoints.push(`/api/mf/${code}`);
     } else if (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') {
         endpoints.push(`http://localhost:3000/api/mf/${code}`);
+    }
+    if (proxyBase) {
+        endpoints.push(`${proxyBase}/api/mf/${code}`);
     }
     endpoints.push(
         targetUrl,
@@ -2163,11 +2169,17 @@ async function fetchStockPrice(idx, silent = false) {
         return false;
     }
 
+    const proxyBase = (window.APP_SETTINGS && typeof window.APP_SETTINGS.marketProxyUrl === 'string')
+        ? window.APP_SETTINGS.marketProxyUrl.trim().replace(/\/+$/, '')
+        : '';
     const endpoints = [];
     if (window.location.port === '3000') {
         endpoints.push(`/api/stock/${encodeURIComponent(rawSym)}`);
     } else if (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') {
         endpoints.push(`http://localhost:3000/api/stock/${encodeURIComponent(rawSym)}`);
+    }
+    if (proxyBase) {
+        endpoints.push(`${proxyBase}/api/stock/${encodeURIComponent(rawSym)}`);
     }
 
     for (const url of endpoints) {

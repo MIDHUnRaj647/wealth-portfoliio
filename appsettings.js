@@ -40,6 +40,12 @@ const APP_SETTINGS = {
     },
 
     /**
+     * Cloudflare Worker Proxy URL for live Mutual Fund NAVs & Stock Prices on GitHub Pages
+     * Example: "https://wealth-proxy.your-name.workers.dev"
+     */
+    marketProxyUrl: "",
+
+    /**
      * Baseline fallback gold price in ₹ per gram (approximate live market rate).
      */
     defaultGoldRate: 14438,
