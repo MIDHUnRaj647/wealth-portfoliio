@@ -34,7 +34,7 @@ const APP_SETTINGS = {
      * Use emailjs_template.html in this folder as your EmailJS template HTML.
      */
     emailjs: {
-        publicKey: "",
+        publicKey: "_LFYjk3gX_9G7O34y",
         serviceId: "service_aweka5q",
         templateId: "template_a25o9pl"
     },

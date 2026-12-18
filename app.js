@@ -865,6 +865,8 @@ async function dispatchReminderEmail({ category, assetName, amountLabel, dueDate
             window.emailjs.init({ publicKey: ejs.publicKey });
             await window.emailjs.send(ejs.serviceId, ejs.templateId, {
                 to_email: emailTarget,
+                email: emailTarget,
+                reply_to: emailTarget,
                 app_name: (window.APP_SETTINGS && window.APP_SETTINGS.appName) || 'MI-AS Wealth',
                 subject,
                 category,
@@ -1057,13 +1059,62 @@ async function sendFDDueEmail(fd, isManual = false) {
 }
 
 // Automatic Due Date Checker
+function getLocalTodayStr(dateObj = new Date()) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+async function sendSampleReminderEmail() {
+    const emailTarget = (window.APP_SETTINGS && window.APP_SETTINGS.alertEmail)
+        ? window.APP_SETTINGS.alertEmail
+        : "midhunmoorthiyedam@gmail.com";
+    const today = getLocalTodayStr();
+    const res = await dispatchReminderEmail({
+        category: "Sample Portfolio Alert",
+        assetName: "MI-AS Wealth Test Notification",
+        amountLabel: "₹5,000 (Sample)",
+        dueDate: today,
+        alertType: "Manual Sample Email Test",
+        noticeMessage: "This is a sample reminder email from MI-AS Wealth confirming your EmailJS template and automated renewal alerts are working.",
+        subject: "[MI-AS Wealth] Sample Renewal Reminder Test"
+    });
+
+    if (res && res.ok) {
+        showToast({
+            title: 'Sample Email Sent',
+            message: `Branded HTML sample email delivered to <strong>${emailTarget}</strong> via EmailJS.`,
+            type: 'success',
+            icon: 'fa-paper-plane',
+            duration: 5000
+        });
+    } else if (res && res.provider === 'none') {
+        showToast({
+            title: 'EmailJS Public Key Needed',
+            message: 'Add your EmailJS <code>publicKey</code> in <strong>appsettings.js</strong> to send sample & renewal emails.',
+            type: 'warning',
+            icon: 'fa-key',
+            duration: 6500
+        });
+    } else {
+        showToast({
+            title: 'Email Send Failed',
+            message: 'Could not deliver sample email via EmailJS. Check console & EmailJS keys in appsettings.js.',
+            type: 'error',
+            icon: 'fa-triangle-exclamation',
+            duration: 6500
+        });
+    }
+}
+
 function checkFDDueDates() {
     if (!state.fds || state.fds.length === 0) return;
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalTodayStr();
 
     state.fds.forEach((fd) => {
         if (fd.dueDate && fd.dueDate <= today && (parseFloat(fd.amount) || 0) > 0) {
-            const lastSentDay = fd.lastAlertSent ? fd.lastAlertSent.split('T')[0] : null;
+            const lastSentDay = fd.lastAlertSent ? getLocalTodayStr(new Date(fd.lastAlertSent)) : null;
             if (lastSentDay !== today) {
                 console.log(`Auto-triggering maturity alert for ${fd.bank} due on ${fd.dueDate}`);
                 sendFDDueEmail(fd, false);
@@ -1283,11 +1334,11 @@ async function sendRDDueEmail(rd, isManual = false) {
 // Automatic RD Due Date Checker
 function checkRDDueDates() {
     if (!state.rds || state.rds.length === 0) return;
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalTodayStr();
 
     state.rds.forEach((rd) => {
         if (rd.dueDate && rd.dueDate <= today && (parseFloat(rd.monthlyAmount) || 0) > 0) {
-            const lastSentDay = rd.lastAlertSent ? rd.lastAlertSent.split('T')[0] : null;
+            const lastSentDay = rd.lastAlertSent ? getLocalTodayStr(new Date(rd.lastAlertSent)) : null;
             if (lastSentDay !== today) {
                 console.log(`Auto-triggering RD alert for ${rd.bank} due on ${rd.dueDate}`);
                 sendRDDueEmail(rd, false);
@@ -1547,11 +1598,11 @@ async function sendLICDueEmail(policy, isManual = false) {
 // Automatic LIC Due Date Checker
 function checkLICDueDates() {
     if (!state.lic || state.lic.length === 0) return;
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalTodayStr();
 
     state.lic.forEach((policy) => {
         if (policy.dueDate && policy.dueDate <= today && (parseFloat(policy.premium) || 0) > 0) {
-            const lastSentDay = policy.lastAlertSent ? policy.lastAlertSent.split('T')[0] : null;
+            const lastSentDay = policy.lastAlertSent ? getLocalTodayStr(new Date(policy.lastAlertSent)) : null;
             if (lastSentDay !== today) {
                 console.log(`Auto-triggering LIC premium alert for ${policy.name} due on ${policy.dueDate}`);
                 sendLICDueEmail(policy, false);
@@ -1882,13 +1933,17 @@ async function sendSIPDueEmail(mf, isManual = false) {
 // Automatic SIP Due Date Checker
 function checkSIPDueDates() {
     if (!state.mutualFunds || state.mutualFunds.length === 0) return;
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalTodayStr();
 
     state.mutualFunds.forEach((mf) => {
-        if (mf.sipDate && mf.sipDate <= today && (parseFloat(mf.sipAmount) || 0) > 0) {
-            const lastSentDay = mf.lastSipAlertSent ? mf.lastSipAlertSent.split('T')[0] : null;
+        const freq = mf.sipFrequency || 'monthly';
+        if (freq === 'none' || (parseFloat(mf.sipAmount) || 0) <= 0) return;
+        const isDailyDue = freq === 'daily' && isMarketWorkingDay(new Date());
+        const isDateDue = mf.sipDate && mf.sipDate <= today;
+        if (isDailyDue || isDateDue) {
+            const lastSentDay = mf.lastSipAlertSent ? getLocalTodayStr(new Date(mf.lastSipAlertSent)) : null;
             if (lastSentDay !== today) {
-                console.log(`Auto-triggering SIP alert for ${mf.name} due on ${mf.sipDate}`);
+                console.log(`Auto-triggering SIP alert for ${mf.name} (${freq})`);
                 sendSIPDueEmail(mf, false);
             }
         }
@@ -2238,7 +2293,7 @@ async function sendStockSIPDueEmail(st, isManual = false) {
 }
 function checkStockSIPDueDates() {
     if (!state.stocks || state.stocks.length === 0) return;
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalTodayStr();
 
     state.stocks.forEach((st) => {
         const freq = st.sipFrequency || 'none';
@@ -2246,7 +2301,7 @@ function checkStockSIPDueDates() {
         const isDailyDue = freq === 'daily' && isMarketWorkingDay(new Date());
         const isDateDue = st.sipDate && st.sipDate <= today;
         if (isDailyDue || isDateDue) {
-            const lastSentDay = st.lastSipAlertSent ? st.lastSipAlertSent.split('T')[0] : null;
+            const lastSentDay = st.lastSipAlertSent ? getLocalTodayStr(new Date(st.lastSipAlertSent)) : null;
             if (lastSentDay !== today) {
                 sendStockSIPDueEmail(st, false);
             }
