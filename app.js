@@ -95,6 +95,12 @@ async function handleLogin(e) {
             errorEl.innerText = "Incorrect passphrase. Please try again.";
         }
         errorEl.classList.remove('hidden');
+        const authCard = document.getElementById('auth-card');
+        if (authCard) {
+            authCard.classList.remove('auth-shake');
+            void authCard.offsetWidth;
+            authCard.classList.add('auth-shake');
+        }
     }
 }
 
@@ -172,19 +178,48 @@ if (!state.lic) {
     state.lic.forEach(p => {
         if (p.name === undefined) p.name = '';
         if (p.policyNo === undefined) p.policyNo = '';
+        if (p.frequency === undefined) p.frequency = 'yearly';
         if (p.premium === undefined) p.premium = 0;
+        if (p.totalPaid === undefined) p.totalPaid = 0;
         if (p.sumAssured === undefined) p.sumAssured = 0;
         if (p.dueDate === undefined) p.dueDate = '';
         if (p.lastAlertSent === undefined) p.lastAlertSent = null;
+
+        // Hydrate known policies if totalPaid hasn't been initialized yet
+        if (p.policyNo === '317578046' && !p.totalPaid) {
+            p.frequency = 'monthly';
+            p.premium = 2895;
+            p.totalPaid = 64600;
+            if (!p.dueDate || p.dueDate === '2040-02-07') p.dueDate = '2027-01-07';
+        }
+        if (p.policyNo === '317235295' && !p.totalPaid) {
+            p.frequency = 'quarterly';
+            p.premium = 5269;
+            p.totalPaid = 64054;
+            if (!p.dueDate || p.dueDate === '2036-08-08') p.dueDate = '2027-01-31';
+        }
     });
 }
 
 // Backward compatibility migration for Mutual Funds SIP
 if (state.mutualFunds && Array.isArray(state.mutualFunds)) {
     state.mutualFunds.forEach(mf => {
+        if (mf.investedAmount === undefined) mf.investedAmount = 0;
         if (mf.sipAmount === undefined) mf.sipAmount = 0;
+        if (mf.sipFrequency === undefined) mf.sipFrequency = 'monthly';
         if (mf.sipDate === undefined) mf.sipDate = '';
         if (mf.lastSipAlertSent === undefined) mf.lastSipAlertSent = null;
+    });
+}
+
+// Backward compatibility migration for Equity Stocks SIP
+if (state.stocks && Array.isArray(state.stocks)) {
+    state.stocks.forEach(st => {
+        if (st.currentPrice === undefined) st.currentPrice = st.price || 0;
+        if (st.sipFrequency === undefined) st.sipFrequency = 'none';
+        if (st.sipAmount === undefined) st.sipAmount = 0;
+        if (st.sipDate === undefined) st.sipDate = '';
+        if (st.lastSipAlertSent === undefined) st.lastSipAlertSent = null;
     });
 }
 
@@ -254,6 +289,112 @@ function onGoldPurityChange() {
     recalculateAll();
 }
 
+// Multi-Tabbed App Navigation Controller
+function switchMainTab(tabName) {
+    const panels = document.querySelectorAll('.tab-panel');
+    panels.forEach(p => p.classList.add('hidden'));
+
+    const target = document.getElementById(`tab-panel-${tabName}`);
+    if (target) target.classList.remove('hidden');
+
+    document.querySelectorAll('.nav-tab-desktop').forEach(btn => {
+        if (btn.getAttribute('data-tab-btn') === tabName) {
+            btn.classList.add('active-tab-pill');
+        } else {
+            btn.classList.remove('active-tab-pill');
+        }
+    });
+
+    document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
+        if (btn.getAttribute('data-tab-btn') === tabName) {
+            btn.classList.add('active-tab-mobile');
+        } else {
+            btn.classList.remove('active-tab-mobile');
+        }
+    });
+
+    const mainEl = document.querySelector('main');
+    if (mainEl) mainEl.scrollTop = 0;
+
+    sessionStorage.setItem('activeMainTab', tabName);
+
+    if (tabName === 'overview' && chartInstance) {
+        setTimeout(() => chartInstance.resize(), 30);
+    }
+}
+
+function switchSubTab(group, subName) {
+    document.querySelectorAll(`[id^="subpanel-${group}-"]`).forEach(panel => {
+        panel.classList.add('hidden');
+    });
+
+    const target = document.getElementById(`subpanel-${group}-${subName}`);
+    if (target) target.classList.remove('hidden');
+
+    document.querySelectorAll(`[data-subtab-btn^="${group}:"]`).forEach(btn => {
+        if (btn.getAttribute('data-subtab-btn') === `${group}:${subName}`) {
+            btn.classList.add('active-subtab-pill');
+        } else {
+            btn.classList.remove('active-subtab-pill');
+        }
+    });
+}
+
+// Read-Only Mode by default (protects portfolio from accidental edits; SIP controls remain enabled)
+let isEditMode = false;
+
+function toggleEditMode() {
+    isEditMode = !isEditMode;
+    applyEditModeState();
+    showToast({
+        title: isEditMode ? 'Edit Mode Enabled' : 'Read-Only Mode Active',
+        message: isEditMode
+            ? 'All portfolio fields, Add, and Delete controls are now unlocked.'
+            : 'Fields are locked to Read-Only. SIP & alert controls remain active.',
+        type: isEditMode ? 'info' : 'success',
+        icon: isEditMode ? 'fa-pen-to-square' : 'fa-lock',
+        duration: 3500
+    });
+}
+
+function applyEditModeState() {
+    const mainEl = document.querySelector('#dashboard-app main');
+    if (mainEl) {
+        mainEl.querySelectorAll('input, select').forEach(el => {
+            if (el.id === 'import-json-input') return;
+            el.disabled = !isEditMode;
+            if (!isEditMode) {
+                el.classList.add('opacity-80', 'cursor-default');
+            } else {
+                el.classList.remove('opacity-80', 'cursor-default');
+            }
+        });
+    }
+
+    document.querySelectorAll('[data-edit-only="true"]').forEach(btn => {
+        if (isEditMode) {
+            btn.classList.remove('hidden');
+        } else {
+            btn.classList.add('hidden');
+        }
+    });
+
+    const toggleBtn = document.getElementById('edit-mode-toggle-btn');
+    const toggleIcon = document.getElementById('edit-mode-icon');
+    const toggleLabel = document.getElementById('edit-mode-label');
+    if (toggleBtn && toggleIcon && toggleLabel) {
+        if (isEditMode) {
+            toggleBtn.className = 'w-full bg-[#408A71] hover:bg-[#285A48] text-white text-xs py-3 px-3 rounded-xl transition flex items-center justify-center gap-2 font-bold shadow-xs cursor-pointer';
+            toggleIcon.className = 'fa-solid fa-check';
+            toggleLabel.innerText = 'Editing Active (Lock Edits)';
+        } else {
+            toggleBtn.className = 'w-full bg-[#285A48] hover:bg-[#408A71] text-[#B0E4CC] hover:text-white text-xs py-3 px-3 rounded-xl transition flex items-center justify-center gap-2 font-bold shadow-xs cursor-pointer';
+            toggleIcon.className = 'fa-solid fa-pen-to-square';
+            toggleLabel.innerText = 'Enable Edit Mode (Read-Only)';
+        }
+    }
+}
+
 async function initDashboard() {
     if (!state.goldPurity) state.goldPurity = '22K';
     document.getElementById('gold-grams').value = state.goldGrams || '';
@@ -268,8 +409,13 @@ async function initDashboard() {
     checkFDDueDates();
     checkRDDueDates();
     checkSIPDueDates();
+    checkStockSIPDueDates();
     checkLICDueDates();
     fetchLiveMarketData(false);
+    fetchAllMutualFundNavs(false);
+    fetchAllStockPrices(false);
+    switchMainTab(sessionStorage.getItem('activeMainTab') || 'overview');
+    applyEditModeState();
 }
 
 async function fetchLiveMarketData(isManual = false) {
@@ -278,34 +424,60 @@ async function fetchLiveMarketData(isManual = false) {
     const refreshIcon = document.getElementById('gold-refresh-icon');
     if (refreshIcon) refreshIcon.classList.add('fa-spin');
 
+    let updated = false;
+    const fetchOpts = { cache: 'no-store' };
+
     try {
-        // Real-time gold price fetch from public endpoint (XAU in INR)
-        // 1 Troy Ounce = 31.1034768 grams. In India, retail landing price = spot + ~15% (customs duty & GST)
-        const res = await fetch('https://api.gold-api.com/price/XAU/INR', { cache: 'no-cache' });
+        // Primary: Real-time gold price fetch from public endpoint (XAU in INR)
+        const res = await fetch('https://api.gold-api.com/price/XAU/INR', fetchOpts);
         if (res.ok) {
             const data = await res.json();
             if (data && data.price && data.price > 0) {
                 const spotPerGram = data.price / 31.1034768;
                 const rate24K = Math.round(spotPerGram * 1.15);
                 const rate22K = Math.round(rate24K * 0.916);
-
                 liveGold24KRatePerGram = rate24K;
                 liveGold22KRatePerGram = rate22K;
-                console.log(`Live gold updated: 24K=₹${rate24K}/g, 22K=₹${rate22K}/g`);
+                updated = true;
             }
         }
     } catch (err) {
-        console.warn("Could not fetch real-time gold rates from API, using baseline:", err);
-    } finally {
-        isFetchingGold = false;
-        if (refreshIcon) refreshIcon.classList.remove('fa-spin');
+        console.warn("Primary gold API failed, trying fallback:", err);
     }
+
+    // Fallback: jsDelivr Currency API (XAU -> INR, CORS-friendly)
+    if (!updated) {
+        try {
+            const res2 = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/xau.json', fetchOpts);
+            if (res2.ok) {
+                const data2 = await res2.json();
+                const inrPerOz = data2 && data2.xau && data2.xau.inr;
+                if (inrPerOz && inrPerOz > 0) {
+                    const spotPerGram = inrPerOz / 31.1034768;
+                    const rate24K = Math.round(spotPerGram * 1.15);
+                    const rate22K = Math.round(rate24K * 0.916);
+                    liveGold24KRatePerGram = rate24K;
+                    liveGold22KRatePerGram = rate22K;
+                    updated = true;
+                }
+            }
+        } catch (err2) {
+            console.warn("Fallback gold API also failed:", err2);
+        }
+    }
+
+    isFetchingGold = false;
+    if (refreshIcon) refreshIcon.classList.remove('fa-spin');
 
     updateGoldDisplays();
     recalculateAll();
 
     if (isManual) {
-        showNotificationBanner(`✨ Live Gold rates updated: 24K = ₹${liveGold24KRatePerGram.toLocaleString('en-IN')}/g, 22K = ₹${liveGold22KRatePerGram.toLocaleString('en-IN')}/g`, false, null, 'fd');
+        if (updated) {
+            showNotificationBanner(`✨ Live Gold rates updated: 24K = ₹${liveGold24KRatePerGram.toLocaleString('en-IN')}/g, 22K = ₹${liveGold22KRatePerGram.toLocaleString('en-IN')}/g`, false, null, 'gold');
+        } else {
+            showNotificationBanner(`⚠️ Could not reach live Gold APIs. Using baseline rate (24K = ₹${liveGold24KRatePerGram.toLocaleString('en-IN')}/g).`, true, null, 'gold');
+        }
     }
 }
 
@@ -330,6 +502,17 @@ function saveAndRecalculate() {
     autoSaveToDisk();
 }
 
+function formatProfitHtml(profit, invested) {
+    if (!invested || invested <= 0) {
+        return { text: '₹0 (0.0%)', cls: 'text-[#285A48] dark:text-[#B0E4CC]/75' };
+    }
+    const sign = profit >= 0 ? '+' : '-';
+    const absProfit = Math.abs(Math.round(profit)).toLocaleString('en-IN');
+    const pct = ((profit / invested) * 100).toFixed(1);
+    const cls = profit >= 0 ? 'text-[#408A71] dark:text-[#B0E4CC]' : 'text-red-600 dark:text-red-400';
+    return { text: `${sign}₹${absProfit} (${profit >= 0 ? '+' : ''}${pct}%)`, cls };
+}
+
 function recalculateAll() {
     const goldRate = getEffectiveGoldRate();
     const goldVal = (parseFloat(state.goldGrams) || 0) * goldRate;
@@ -337,33 +520,112 @@ function recalculateAll() {
     if (goldDisplay) goldDisplay.innerText = `₹${goldVal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 
     let mfTotal = 0;
+    let mfInvestedTotal = 0;
     let totalSipMonthly = 0;
     if (state.mutualFunds && state.mutualFunds.length > 0) {
         state.mutualFunds.forEach((mf, idx) => {
-            let unitsVal = parseFloat(mf.units) || 0;
-            let val = unitsVal * (mf.latestNav || 100);
+            const unitsVal = parseFloat(mf.units) || 0;
+            const val = unitsVal * (mf.latestNav || 100);
+            const inv = parseFloat(mf.investedAmount) || 0;
+            const profit = val - inv;
             mfTotal += val;
-            totalSipMonthly += (parseFloat(mf.sipAmount) || 0);
+            mfInvestedTotal += inv;
+            totalSipMonthly += getMonthlyEquivalentSip(mf.sipAmount, mf.sipFrequency || 'monthly');
+
             const el = document.getElementById(`mf-val-${idx}`);
             if (el) el.innerText = `₹${val.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
             const navEl = document.getElementById(`mf-nav-${idx}`);
             if (navEl && mf.latestNav) navEl.innerText = `₹${parseFloat(mf.latestNav).toFixed(2)}`;
+
+            const profitEl = document.getElementById(`mf-profit-${idx}`);
+            if (profitEl) {
+                const pFmt = formatProfitHtml(profit, inv);
+                profitEl.innerText = pFmt.text;
+                profitEl.className = `text-xs font-extrabold tabular-nums ${pFmt.cls}`;
+            }
         });
     }
 
     const mfTotalPill = document.getElementById('mf-total-pill');
     if (mfTotalPill) mfTotalPill.innerText = `Total: ₹${mfTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
-
     const mfSipPill = document.getElementById('mf-sip-pill');
-    if (mfSipPill) mfSipPill.innerText = `SIP: ₹${totalSipMonthly.toLocaleString('en-IN', { maximumFractionDigits: 0 })}/mo`;
+    if (mfSipPill) mfSipPill.innerText = `Est. SIP: ₹${Math.round(totalSipMonthly).toLocaleString('en-IN', { maximumFractionDigits: 0 })}/mo`;
+
+    const mfSumInv = document.getElementById('mf-summary-invested');
+    if (mfSumInv) mfSumInv.innerText = `₹${mfInvestedTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+    const mfSumCur = document.getElementById('mf-summary-current');
+    if (mfSumCur) mfSumCur.innerText = `₹${mfTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+    const mfSumProf = document.getElementById('mf-summary-profit');
+    if (mfSumProf) {
+        const mfPFmt = formatProfitHtml(mfTotal - mfInvestedTotal, mfInvestedTotal);
+        mfSumProf.innerText = mfPFmt.text;
+        mfSumProf.className = `text-xs sm:text-sm font-extrabold ${mfPFmt.cls}`;
+    }
 
     let stockTotal = 0;
+    let stockInvestedTotal = 0;
+    let stockSipMonthly = 0;
     state.stocks.forEach((st, idx) => {
-        let val = st.qty * st.price;
+        const qty = parseFloat(st.qty) || 0;
+        const buyPrice = parseFloat(st.price) || 0;
+        const ltp = (st.currentPrice !== undefined && st.currentPrice !== '' && parseFloat(st.currentPrice) > 0)
+            ? parseFloat(st.currentPrice)
+            : buyPrice;
+        const inv = qty * buyPrice;
+        const val = qty * ltp;
+        const profit = val - inv;
+
+        stockInvestedTotal += inv;
         stockTotal += val;
+        stockSipMonthly += getMonthlyEquivalentSip(st.sipAmount, st.sipFrequency || 'none');
+
+        const invEl = document.getElementById(`stock-invested-${idx}`);
+        if (invEl) invEl.innerText = `₹${inv.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
         const el = document.getElementById(`stock-val-${idx}`);
         if (el) el.innerText = `₹${val.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+        const profitEl = document.getElementById(`stock-profit-${idx}`);
+        if (profitEl) {
+            const sFmt = formatProfitHtml(profit, inv);
+            profitEl.innerText = sFmt.text;
+            profitEl.className = `text-xs font-extrabold tabular-nums ${sFmt.cls}`;
+        }
     });
+
+    const stocksTotalPill = document.getElementById('stocks-total-pill');
+    if (stocksTotalPill) stocksTotalPill.innerText = `Total: ₹${stockTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+    const stocksSipPill = document.getElementById('stocks-sip-pill');
+    if (stocksSipPill) stocksSipPill.innerText = `Est. SIP: ₹${Math.round(stockSipMonthly).toLocaleString('en-IN', { maximumFractionDigits: 0 })}/mo`;
+
+    const stSumInv = document.getElementById('stocks-summary-invested');
+    if (stSumInv) stSumInv.innerText = `₹${stockInvestedTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+    const stSumCur = document.getElementById('stocks-summary-current');
+    if (stSumCur) stSumCur.innerText = `₹${stockTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+    const stSumProf = document.getElementById('stocks-summary-profit');
+    if (stSumProf) {
+        const stPFmt = formatProfitHtml(stockTotal - stockInvestedTotal, stockInvestedTotal);
+        stSumProf.innerText = stPFmt.text;
+        stSumProf.className = `text-xs sm:text-sm font-extrabold ${stPFmt.cls}`;
+    }
+
+    // Collective Investments Summary (MF + Stocks)
+    const collInvested = mfInvestedTotal + stockInvestedTotal;
+    const collCurrent = mfTotal + stockTotal;
+    const collProfit = collCurrent - collInvested;
+    const collInvEl = document.getElementById('invest-collective-invested');
+    if (collInvEl) collInvEl.innerText = `₹${collInvested.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+    const collCurEl = document.getElementById('invest-collective-current');
+    if (collCurEl) collCurEl.innerText = `₹${collCurrent.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+    const collProfEl = document.getElementById('invest-collective-profit');
+    const collPctEl = document.getElementById('invest-collective-pct');
+    if (collProfEl) {
+        const sign = collProfit >= 0 ? '+' : '-';
+        collProfEl.innerText = `${sign}₹${Math.abs(Math.round(collProfit)).toLocaleString('en-IN')}`;
+        collProfEl.className = `text-sm sm:text-lg font-extrabold ${collProfit >= 0 ? 'text-[#408A71] dark:text-[#B0E4CC]' : 'text-red-600 dark:text-red-400'}`;
+    }
+    if (collPctEl) {
+        const pct = collInvested > 0 ? ((collProfit / collInvested) * 100).toFixed(1) : '0.0';
+        collPctEl.innerText = `${collProfit >= 0 && collInvested > 0 ? '+' : ''}${pct}%`;
+    }
 
     let fdTotal = 0;
     if (state.fds && state.fds.length > 0) {
@@ -394,21 +656,39 @@ function recalculateAll() {
     if (rdMonthlyPill) rdMonthlyPill.innerText = `Monthly: ₹${rdMonthlyTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}/mo`;
 
     let licSumTotal = 0;
+    let licPaidTotal = 0;
     let licPremiumTotal = 0;
     if (state.lic && state.lic.length > 0) {
         state.lic.forEach((policy) => {
             licSumTotal += (parseFloat(policy.sumAssured) || 0);
-            licPremiumTotal += (parseFloat(policy.premium) || 0);
+            licPaidTotal += (parseFloat(policy.totalPaid) || 0);
+            const prem = parseFloat(policy.premium) || 0;
+            const freq = policy.frequency || 'yearly';
+            const mult = freq === 'monthly' ? 12 : (freq === 'quarterly' ? 4 : (freq === 'half-yearly' ? 2 : 1));
+            licPremiumTotal += prem * mult;
         });
     }
 
+    const licPaidPill = document.getElementById('lic-paid-pill');
+    if (licPaidPill) licPaidPill.innerText = `Paid Till Now: ₹${licPaidTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+
+    const licPaidSummary = document.getElementById('lic-paid-total-summary');
+    if (licPaidSummary) licPaidSummary.innerText = `₹${licPaidTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+
     const licSumPill = document.getElementById('lic-sum-pill');
-    if (licSumPill) licSumPill.innerText = `Cover: ₹${licSumTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+    if (licSumPill) licSumPill.innerText = `₹${licSumTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 
     const licPremiumPill = document.getElementById('lic-premium-pill');
     if (licPremiumPill) licPremiumPill.innerText = `Premium: ₹${licPremiumTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}/yr`;
 
-    const safeTotal = state.savings + state.fd + rdBalanceTotal + licSumTotal;
+    const overviewLicPaid = document.getElementById('overview-lic-paid');
+    if (overviewLicPaid) overviewLicPaid.innerText = `₹${licPaidTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+
+    const overviewLicSum = document.getElementById('overview-lic-sum');
+    if (overviewLicSum) overviewLicSum.innerText = `₹${licSumTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+
+    // LIC is kept separate because it can only be withdrawn upon maturity
+    const safeTotal = state.savings + state.fd + rdBalanceTotal;
     const investTotal = mfTotal + stockTotal;
     const netWorth = safeTotal + investTotal + goldVal;
 
@@ -451,52 +731,160 @@ function recalculateAll() {
     updateChart(safeTotal, investTotal, goldVal);
 }
 
-// In-app Alert Notification Banner Display
-function showNotificationBanner(message, isWarning = false, actionLink = null, targetCategory = 'fd') {
-    const banner = document.getElementById('fd-alert-banner');
-    const textEl = document.getElementById('fd-alert-banner-text');
-    const titleEl = document.getElementById('fd-alert-banner-title');
+// Floating Toaster Alert System
+function showToast({ title = 'Notification', message = '', type = 'info', icon = 'fa-bell', actionLink = null, duration = 5000 } = {}) {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
 
-    let cardBox, cardText;
-    if (targetCategory === 'mf') {
-        cardBox = document.getElementById('mf-card-alert-box');
-        cardText = document.getElementById('mf-card-alert-text');
-    } else if (targetCategory === 'lic') {
-        cardBox = document.getElementById('lic-card-alert-box');
-        cardText = document.getElementById('lic-card-alert-text');
-    } else if (targetCategory === 'rd') {
-        cardBox = document.getElementById('rd-card-alert-box');
-        cardText = document.getElementById('rd-card-alert-text');
-    } else {
-        cardBox = document.getElementById('fd-card-alert-box');
-        cardText = document.getElementById('fd-card-alert-text');
-    }
-
-    let html = `<span>${message}</span>`;
-    if (actionLink) {
-        html += ` <a href="${actionLink}" target="_blank" class="ml-2 inline-flex items-center gap-1 underline font-bold text-[#8FA28A] hover:text-[#7D9178]"><i class="fa-solid fa-envelope-open-text text-[11px]"></i> Open in Gmail / Mail Client</a>`;
-    }
-
-    if (banner && textEl) {
-        if (titleEl) {
-            if (targetCategory === 'mf') {
-                titleEl.innerText = "Mutual Fund SIP Due Notice";
-            } else if (targetCategory === 'lic') {
-                titleEl.innerText = "LIC Policy Premium Due Notice";
-            } else if (targetCategory === 'rd') {
-                titleEl.innerText = "Recurring Deposit (RD) Due Notice";
-            } else {
-                titleEl.innerText = "Fixed Deposit Maturity Notice";
-            }
+    const palette = {
+        success: {
+            bg: 'bg-white/95 dark:bg-[#0F1F1C]/95 border-[#408A71]/60',
+            iconBg: 'bg-[#408A71] text-white',
+            titleColor: 'text-[#285A48] dark:text-[#B0E4CC]',
+            bar: 'bg-[#408A71]'
+        },
+        info: {
+            bg: 'bg-white/95 dark:bg-[#0F1F1C]/95 border-[#B0E4CC] dark:border-[#285A48]',
+            iconBg: 'bg-[#285A48] text-[#B0E4CC]',
+            titleColor: 'text-[#091413] dark:text-[#B0E4CC]',
+            bar: 'bg-[#408A71]'
+        },
+        warning: {
+            bg: 'bg-[#EDF7F2]/95 dark:bg-[#0F1F1C]/95 border-[#285A48]',
+            iconBg: 'bg-[#091413] text-[#B0E4CC]',
+            titleColor: 'text-[#091413] dark:text-[#B0E4CC]',
+            bar: 'bg-[#285A48]'
+        },
+        error: {
+            bg: 'bg-white/95 dark:bg-[#0F1F1C]/95 border-red-400/70 dark:border-red-500/50',
+            iconBg: 'bg-red-600 text-white',
+            titleColor: 'text-red-700 dark:text-red-300',
+            bar: 'bg-red-500'
         }
-        textEl.innerHTML = html;
-        banner.classList.remove('hidden');
+    };
+
+    const style = palette[type] || palette.info;
+    const toast = document.createElement('div');
+    toast.className = `toast-item pointer-events-auto relative overflow-hidden rounded-2xl border backdrop-blur-xl shadow-[0_10px_30px_rgba(9,20,19,0.16)] p-3.5 ${style.bg}`;
+    toast.style.setProperty('--toast-duration', `${duration}ms`);
+
+    const actionHtml = actionLink
+        ? `<a href="${actionLink}" target="_blank" class="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold underline text-[#408A71] dark:text-[#B0E4CC] hover:opacity-80"><i class="fa-solid fa-envelope-open-text text-[10px]"></i> Open in Mail Client</a>`
+        : '';
+
+    toast.innerHTML = `
+        <div class="flex items-start gap-3">
+            <span class="w-8 h-8 rounded-xl ${style.iconBg} flex items-center justify-center shrink-0 shadow-xs">
+                <i class="fa-solid ${icon} text-xs"></i>
+            </span>
+            <div class="flex-1 min-w-0">
+                <h4 class="font-extrabold text-xs ${style.titleColor} leading-tight">${title}</h4>
+                <div class="text-[11px] text-[#091413]/85 dark:text-[#F2FAF6]/90 mt-0.5 leading-snug break-words">${message}</div>
+                ${actionHtml}
+            </div>
+            <button type="button" aria-label="Close notification"
+                class="text-[#285A48]/60 hover:text-[#091413] dark:text-[#B0E4CC]/60 dark:hover:text-white p-1 rounded-lg shrink-0 transition cursor-pointer">
+                <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+        </div>
+        <div class="absolute bottom-0 left-0 right-0 h-[3px] bg-black/5 dark:bg-white/5">
+            <div class="toast-progress-bar h-full ${style.bar}"></div>
+        </div>
+    `;
+
+    const dismiss = () => {
+        if (toast.classList.contains('toast-closing')) return;
+        toast.classList.add('toast-closing');
+        setTimeout(() => toast.remove(), 220);
+    };
+
+    toast.querySelector('button').addEventListener('click', dismiss);
+
+    let timerId = setTimeout(dismiss, duration);
+    toast.addEventListener('mouseenter', () => clearTimeout(timerId));
+    toast.addEventListener('mouseleave', () => { timerId = setTimeout(dismiss, 2000); });
+
+    container.appendChild(toast);
+    // Keep max 4 stacked toasts
+    while (container.children.length > 4) {
+        container.firstElementChild.remove();
+    }
+}
+
+// Categorized Notification Router (Floating Toasts + Asset In-Card Notices)
+function showNotificationBanner(message, isWarning = false, actionLink = null, targetCategory = 'cloud') {
+    const categoryMeta = {
+        fd: { title: 'Fixed Deposit Notice', icon: 'fa-building-columns', cardBox: 'fd-card-alert-box', cardText: 'fd-card-alert-text' },
+        rd: { title: 'Recurring Deposit Notice', icon: 'fa-piggy-bank', cardBox: 'rd-card-alert-box', cardText: 'rd-card-alert-text' },
+        lic: { title: 'LIC Policy Premium Notice', icon: 'fa-shield-halved', cardBox: 'lic-card-alert-box', cardText: 'lic-card-alert-text' },
+        mf: { title: 'Mutual Fund SIP Notice', icon: 'fa-arrow-trend-up', cardBox: 'mf-card-alert-box', cardText: 'mf-card-alert-text' },
+        stocks: { title: 'Equity Stock SIP Notice', icon: 'fa-chart-line', cardBox: null, cardText: null },
+        cloud: { title: 'Supabase Cloud Sync', icon: 'fa-cloud-arrow-up', cardBox: null, cardText: null },
+        backup: { title: 'Backup & Restore', icon: 'fa-file-export', cardBox: null, cardText: null },
+        gold: { title: 'Live Gold Rate', icon: 'fa-coins', cardBox: null, cardText: null }
+    };
+
+    const meta = categoryMeta[targetCategory] || categoryMeta.cloud;
+    const toastType = isWarning ? 'error' : (targetCategory === 'cloud' || targetCategory === 'backup' || targetCategory === 'gold' ? 'success' : 'info');
+
+    showToast({
+        title: meta.title,
+        message,
+        type: toastType,
+        icon: meta.icon,
+        actionLink,
+        duration: isWarning ? 7500 : 5000
+    });
+
+    // Update in-card alert banner only for matching asset cards
+    if (meta.cardBox && meta.cardText) {
+        const cardBox = document.getElementById(meta.cardBox);
+        const cardText = document.getElementById(meta.cardText);
+        if (cardBox && cardText) {
+            let html = `<span>${message}</span>`;
+            if (actionLink) {
+                html += ` <a href="${actionLink}" target="_blank" class="ml-2 inline-flex items-center gap-1 underline font-bold text-[#408A71] dark:text-[#B0E4CC]"><i class="fa-solid fa-envelope-open-text text-[11px]"></i> Mail Client</a>`;
+            }
+            cardText.innerHTML = html;
+            cardBox.classList.remove('hidden');
+        }
+    }
+}
+
+// Unified Email Reminder Dispatcher (EmailJS Only)
+async function dispatchReminderEmail({ category, assetName, amountLabel, dueDate, alertType, noticeMessage, subject }) {
+    const emailTarget = (window.APP_SETTINGS && window.APP_SETTINGS.alertEmail)
+        ? window.APP_SETTINGS.alertEmail
+        : "midhunmoorthiyedam@gmail.com";
+
+    const ejs = (window.APP_SETTINGS && window.APP_SETTINGS.emailjs) ? window.APP_SETTINGS.emailjs : null;
+    const hasEmailJS = ejs && ejs.publicKey && ejs.serviceId && ejs.templateId && typeof window.emailjs !== 'undefined';
+
+    if (hasEmailJS) {
+        try {
+            window.emailjs.init({ publicKey: ejs.publicKey });
+            await window.emailjs.send(ejs.serviceId, ejs.templateId, {
+                to_email: emailTarget,
+                app_name: (window.APP_SETTINGS && window.APP_SETTINGS.appName) || 'MI-AS Wealth',
+                subject,
+                category,
+                asset_name: assetName,
+                amount: amountLabel,
+                due_date: dueDate,
+                alert_type: alertType,
+                notice_message: noticeMessage,
+                timestamp: new Date().toLocaleString('en-IN')
+            });
+            console.log(`EmailJS sent [${category}] to ${emailTarget}`);
+            return { provider: 'emailjs', ok: true };
+        } catch (err) {
+            console.warn("EmailJS send failed:", err);
+            return { provider: 'emailjs', ok: false, error: err };
+        }
     }
 
-    if (cardBox && cardText) {
-        cardText.innerHTML = html;
-        cardBox.classList.remove('hidden');
-    }
+    console.info(`EmailJS not configured yet; skipping email dispatch for [${category}]`);
+    return { provider: 'none', ok: false };
 }
 
 // Generate status badge HTML for an FD
@@ -533,18 +921,16 @@ function updateFDRowBadge(idx) {
 
 // Dynamic Fixed Deposits (FD) Management
 function renderFDRows() {
-    const tbody = document.getElementById('fd-table-body');
-    if (!tbody) return;
-    tbody.innerHTML = '';
+    const container = document.getElementById('fd-table-body');
+    if (!container) return;
+    container.innerHTML = '';
 
     if (!state.fds || state.fds.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="5" class="py-5 text-center text-[#5E7060]/70 dark:text-[#A4B5A3]/60 font-medium">
-                    <i class="fa-solid fa-building-columns text-base mb-1 block opacity-40"></i>
-                    No Fixed Deposits recorded yet. Click <span class="text-[#8FA28A] font-bold cursor-pointer" onclick="addFDRow()">+ Add FD</span> above.
-                </td>
-            </tr>
+        container.innerHTML = `
+            <div class="col-span-full py-8 text-center text-[#5E7060]/70 dark:text-[#A4B5A3]/60 font-medium text-xs bg-[#F7F4ED]/60 dark:bg-[#131714]/50 rounded-2xl border border-dashed border-[#C7D3C0] dark:border-[#8FA28A]/25">
+                <i class="fa-solid fa-building-columns text-lg mb-1.5 block opacity-40"></i>
+                No Fixed Deposits recorded yet. Tap <span class="text-[#8FA28A] font-bold cursor-pointer" onclick="addFDRow()">+ Add FD</span> above.
+            </div>
         `;
         return;
     }
@@ -552,42 +938,47 @@ function renderFDRows() {
     state.fds.forEach((fd, idx) => {
         const badgeMarkup = getFDStatusBadgeHtml(fd);
 
-        tbody.innerHTML += `
-            <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors" id="fd-row-${idx}">
-                <td class="py-2.5 pr-2 min-w-[130px]">
-                    <input type="text" value="${fd.bank || ''}" placeholder="e.g. HDFC Bank" oninput="updateFDField(${idx}, 'bank', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition">
-                </td>
-                <td class="py-2.5 px-2 w-28 min-w-[100px]">
-                    <input type="number" value="${fd.amount !== undefined && fd.amount !== null ? fd.amount : ''}" placeholder="0" oninput="updateFDField(${idx}, 'amount', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition tabular-nums">
-                </td>
-                <td class="py-2.5 px-2 min-w-[130px]">
-                    <input type="date" value="${fd.dueDate || ''}" onchange="updateFDField(${idx}, 'dueDate', this.value)" oninput="updateFDField(${idx}, 'dueDate', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition cursor-pointer">
-                </td>
-                <td class="py-2.5 px-2 min-w-[110px]">
-                    <div class="flex items-center gap-1.5">
-                        <div id="fd-badge-box-${idx}">
-                            ${badgeMarkup}
-                        </div>
-                        <button type="button" onclick="triggerFDEmailManual(${idx})"
-                            class="p-1.5 text-xs text-[#8FA28A] hover:bg-[#8FA28A]/15 rounded-lg transition active:scale-95 shrink-0"
-                            title="Send / Test email alert to midhunmoorthiyedam@gmail.com">
-                            <i class="fa-solid fa-paper-plane"></i>
-                        </button>
+        container.innerHTML += `
+            <div id="fd-row-${idx}" class="p-3.5 rounded-2xl bg-[#F7F4ED]/85 dark:bg-[#131714]/80 border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 hover:border-[#8FA28A]/50 transition-all shadow-2xs space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex-1 min-w-0">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#5E7060] dark:text-[#A4B5A3] mb-1">Bank Name</label>
+                        <input type="text" value="${fd.bank || ''}" placeholder="e.g. HDFC Bank" oninput="updateFDField(${idx}, 'bank', this.value)"
+                            class="bg-[#FCFAF6] dark:bg-[#1A201B] border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition">
                     </div>
-                </td>
-                <td class="py-2.5 pl-2 text-right w-8">
-                    <button type="button" onclick="removeFDRow(${idx})"
-                        class="text-[#5E7060]/60 dark:text-[#A4B5A3]/60 hover:text-[#C8A96B] hover:bg-[#C8A96B]/15 p-1.5 rounded-lg transition active:scale-90"
+                    <button type="button" onclick="removeFDRow(${idx})" data-edit-only="true"
+                        class="mt-4 text-[#5E7060]/60 dark:text-[#A4B5A3]/60 hover:text-[#C8A96B] hover:bg-[#C8A96B]/15 p-1.5 rounded-lg transition active:scale-90 shrink-0"
                         title="Delete FD">
                         <i class="fa-solid fa-trash-can text-xs"></i>
                     </button>
-                </td>
-            </tr>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#5E7060] dark:text-[#A4B5A3] mb-1">Amount (₹)</label>
+                        <input type="number" value="${fd.amount !== undefined && fd.amount !== null ? fd.amount : ''}" placeholder="0" oninput="updateFDField(${idx}, 'amount', this.value)"
+                            class="bg-[#FCFAF6] dark:bg-[#1A201B] border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-bold focus:outline-none transition tabular-nums">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#5E7060] dark:text-[#A4B5A3] mb-1">Maturity Date</label>
+                        <input type="date" value="${fd.dueDate || ''}" onchange="updateFDField(${idx}, 'dueDate', this.value)" oninput="updateFDField(${idx}, 'dueDate', this.value)"
+                            class="bg-[#FCFAF6] dark:bg-[#1A201B] border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition cursor-pointer">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#C7D3C0]/50 dark:border-[#8FA28A]/15">
+                    <div id="fd-badge-box-${idx}">${badgeMarkup}</div>
+                    <button type="button" onclick="triggerFDEmailManual(${idx})"
+                        class="px-2.5 py-1 text-[11px] font-bold text-[#8FA28A] bg-[#8FA28A]/10 hover:bg-[#8FA28A]/20 rounded-lg transition active:scale-95 flex items-center gap-1 shrink-0"
+                        title="Send / Test email alert to midhunmoorthiyedam@gmail.com">
+                        <i class="fa-solid fa-paper-plane text-[10px]"></i>
+                        <span>Alert</span>
+                    </button>
+                </div>
+            </div>
         `;
     });
+    applyEditModeState();
 }
 
 function addFDRow() {
@@ -637,51 +1028,18 @@ async function sendFDDueEmail(fd, isManual = false) {
     const dueDateStr = fd.dueDate || "Due Date Reached";
     const alertType = isManual ? "On-Demand Manual Alert / Test" : "Automated Maturity Due Date Reached";
     const subject = `[MI-AS Wealth] Fixed Deposit Due Alert: ${bankName} - ₹${formattedAmount}`;
-    const noticeMessage = `This is an automated notification from MI-AS Wealth. Your Fixed Deposit with ${bankName} for ₹${formattedAmount} has reached its maturity due date (${dueDateStr}).`;
+    const noticeMessage = `Your Fixed Deposit with ${bankName} for ₹${formattedAmount} has reached its maturity due date (${dueDateStr}).`;
 
-    // Prepare Hidden Form for Silent POST Submission to FormSubmit
-    const form = document.getElementById('fd-email-form');
-    if (form) {
-        form.action = `https://formsubmit.co/${emailTarget}`;
-        const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
-        setVal('fd-email-subject', subject);
-        setVal('fd-email-bank', bankName);
-        setVal('fd-email-amount', `₹${formattedAmount}`);
-        setVal('fd-email-duedate', dueDateStr);
-        setVal('fd-email-status', alertType);
-        setVal('fd-email-message', noticeMessage);
-        setVal('fd-email-time', new Date().toLocaleString('en-IN'));
+    await dispatchReminderEmail({
+        category: "Fixed Deposit",
+        assetName: bankName,
+        amountLabel: `₹${formattedAmount}`,
+        dueDate: dueDateStr,
+        alertType,
+        noticeMessage,
+        subject
+    });
 
-        try {
-            form.submit();
-            console.log(`Email dispatched via background form to ${emailTarget}`);
-        } catch (e) {
-            console.warn("Background form submission caught:", e);
-        }
-    }
-
-    // Also attempt AJAX endpoint
-    try {
-        fetch(`https://formsubmit.co/ajax/${emailTarget}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Accept": "application/json" },
-            body: JSON.stringify({
-                _subject: subject,
-                _replyto: emailTarget,
-                "Bank Name": bankName,
-                "FD Amount": `₹${formattedAmount}`,
-                "Maturity Due Date": dueDateStr,
-                "Alert Type": alertType,
-                "Notice": noticeMessage,
-                _template: "table",
-                _captcha: "false"
-            })
-        }).catch(() => { });
-    } catch (err) {
-        // Ignore background fetch failure, form submission handles delivery
-    }
-
-    // Mark alert date
     fd.lastAlertSent = new Date().toISOString();
     localStorage.setItem('family_wealth_state', JSON.stringify(state));
     const idx = state.fds.indexOf(fd);
@@ -691,9 +1049,10 @@ async function sendFDDueEmail(fd, isManual = false) {
     const mailtoUrl = `mailto:${emailTarget}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailtoBody)}`;
 
     showNotificationBanner(
-        `📧 Due date alert triggered for <strong>${bankName}</strong> (₹${formattedAmount}, Due: ${dueDateStr}) to <strong>${emailTarget}</strong>.`,
+        `FD alert sent for <strong>${bankName}</strong> (₹${formattedAmount}, Due: ${dueDateStr}) to <strong>${emailTarget}</strong>.`,
         false,
-        mailtoUrl
+        mailtoUrl,
+        'fd'
     );
 }
 
@@ -747,18 +1106,16 @@ function updateRDRowBadge(idx) {
 
 // Dynamic Recurring Deposits (RD) Management
 function renderRDRows() {
-    const tbody = document.getElementById('rd-table-body');
-    if (!tbody) return;
-    tbody.innerHTML = '';
+    const container = document.getElementById('rd-table-body');
+    if (!container) return;
+    container.innerHTML = '';
 
     if (!state.rds || state.rds.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="6" class="py-6 text-center text-[#5E7060]/70 dark:text-[#A4B5A3]/60 font-medium">
-                    <i class="fa-solid fa-piggy-bank text-base mb-1 block opacity-40"></i>
-                    No recurring deposits recorded yet. Click <span class="text-[#8FA28A] font-bold cursor-pointer" onclick="addRDRow()">+ Add RD</span> above.
-                </td>
-            </tr>
+        container.innerHTML = `
+            <div class="col-span-full py-8 text-center text-[#5E7060]/70 dark:text-[#A4B5A3]/60 font-medium text-xs bg-[#F7F4ED]/60 dark:bg-[#131714]/50 rounded-2xl border border-dashed border-[#C7D3C0] dark:border-[#8FA28A]/25">
+                <i class="fa-solid fa-piggy-bank text-lg mb-1.5 block opacity-40"></i>
+                No recurring deposits recorded yet. Tap <span class="text-[#8FA28A] font-bold cursor-pointer" onclick="addRDRow()">+ Add RD</span> above.
+            </div>
         `;
         return;
     }
@@ -766,51 +1123,59 @@ function renderRDRows() {
     state.rds.forEach((rd, idx) => {
         const badgeMarkup = getRDStatusBadgeHtml(rd);
 
-        tbody.innerHTML += `
-            <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors" id="rd-row-${idx}">
-                <td class="py-2.5 pr-2 min-w-[130px]">
-                    <input type="text" value="${rd.bank || ''}" placeholder="e.g. SBI Recurring Deposit" oninput="updateRDField(${idx}, 'bank', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition">
-                </td>
-                <td class="py-2.5 px-2 w-24 min-w-[85px]">
-                    <input type="number" value="${rd.monthlyAmount !== undefined && rd.monthlyAmount !== null ? rd.monthlyAmount : ''}" placeholder="0" oninput="updateRDField(${idx}, 'monthlyAmount', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition tabular-nums" title="Monthly Installment (₹)">
-                </td>
-                <td class="py-2.5 px-2 w-24 min-w-[85px]">
-                    <input type="number" value="${rd.balance !== undefined && rd.balance !== null ? rd.balance : ''}" placeholder="0" oninput="updateRDField(${idx}, 'balance', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition tabular-nums" title="Accumulated Balance (₹)">
-                </td>
-                <td class="py-2.5 px-2 min-w-[125px]">
+        container.innerHTML += `
+            <div id="rd-row-${idx}" class="p-3.5 rounded-2xl bg-[#F7F4ED]/85 dark:bg-[#131714]/80 border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 hover:border-[#8FA28A]/50 transition-all shadow-2xs space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex-1 min-w-0">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#5E7060] dark:text-[#A4B5A3] mb-1">Bank / Institution</label>
+                        <input type="text" value="${rd.bank || ''}" placeholder="e.g. SBI Recurring Deposit" oninput="updateRDField(${idx}, 'bank', this.value)"
+                            class="bg-[#FCFAF6] dark:bg-[#1A201B] border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition">
+                    </div>
+                    <button type="button" onclick="removeRDRow(${idx})" data-edit-only="true"
+                        class="mt-4 text-[#5E7060]/60 dark:text-[#A4B5A3]/60 hover:text-[#C8A96B] hover:bg-[#C8A96B]/15 p-1.5 rounded-lg transition active:scale-90 shrink-0"
+                        title="Delete RD">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#5E7060] dark:text-[#A4B5A3] mb-1">Monthly (₹)</label>
+                        <input type="number" value="${rd.monthlyAmount !== undefined && rd.monthlyAmount !== null ? rd.monthlyAmount : ''}" placeholder="0" oninput="updateRDField(${idx}, 'monthlyAmount', this.value)"
+                            class="bg-[#FCFAF6] dark:bg-[#1A201B] border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-bold focus:outline-none transition tabular-nums">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#5E7060] dark:text-[#A4B5A3] mb-1">Balance (₹)</label>
+                        <input type="number" value="${rd.balance !== undefined && rd.balance !== null ? rd.balance : ''}" placeholder="0" oninput="updateRDField(${idx}, 'balance', this.value)"
+                            class="bg-[#FCFAF6] dark:bg-[#1A201B] border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-bold focus:outline-none transition tabular-nums">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-[#5E7060] dark:text-[#A4B5A3] mb-1">Installment Due Date</label>
                     <input type="date" value="${rd.dueDate || ''}" onchange="updateRDField(${idx}, 'dueDate', this.value)" oninput="updateRDField(${idx}, 'dueDate', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition cursor-pointer" title="Installment Due Date">
-                </td>
-                <td class="py-2.5 px-2 min-w-[110px]">
-                    <div class="flex items-center gap-1.5">
-                        <div id="rd-badge-box-${idx}">
-                            ${badgeMarkup}
-                        </div>
+                        class="bg-[#FCFAF6] dark:bg-[#1A201B] border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition cursor-pointer">
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#C7D3C0]/50 dark:border-[#8FA28A]/15">
+                    <div id="rd-badge-box-${idx}">${badgeMarkup}</div>
+                    <div class="flex items-center gap-1.5 shrink-0">
                         <button type="button" onclick="triggerRDEmailManual(${idx})"
-                            class="p-1.5 text-xs text-[#8FA28A] hover:bg-[#8FA28A]/15 rounded-lg transition active:scale-95 shrink-0"
+                            class="p-1.5 text-xs text-[#8FA28A] bg-[#8FA28A]/10 hover:bg-[#8FA28A]/20 rounded-lg transition active:scale-95"
                             title="Send / Test RD due alert to midhunmoorthiyedam@gmail.com">
                             <i class="fa-solid fa-paper-plane"></i>
                         </button>
                         <button type="button" onclick="advanceRDMonth(${idx})"
-                            class="p-1 px-1.5 text-[10px] font-bold text-[#967634] dark:text-[#C8A96B] hover:bg-[#C8A96B]/15 rounded-lg transition active:scale-95 shrink-0 border border-[#C8A96B]/30"
+                            class="px-2 py-1 text-[10px] font-bold text-[#967634] dark:text-[#C8A96B] bg-[#C8A96B]/10 hover:bg-[#C8A96B]/20 rounded-lg transition active:scale-95 border border-[#C8A96B]/30"
                             title="Installment Paid / Advance date +1 Month & Add Installment to Balance">
                             +1M
                         </button>
                     </div>
-                </td>
-                <td class="py-2.5 pl-2 text-right w-8">
-                    <button type="button" onclick="removeRDRow(${idx})"
-                        class="text-[#5E7060]/60 dark:text-[#A4B5A3]/60 hover:text-[#C8A96B] hover:bg-[#C8A96B]/15 p-1.5 rounded-lg transition active:scale-90"
-                        title="Delete RD">
-                        <i class="fa-solid fa-trash-can text-xs"></i>
-                    </button>
-                </td>
-            </tr>
+                </div>
+            </div>
         `;
     });
+    applyEditModeState();
 }
 
 function addRDRow() {
@@ -872,7 +1237,7 @@ function triggerRDEmailManual(idx) {
     sendRDDueEmail(state.rds[idx], true);
 }
 
-// Automated and On-Demand RD Installment Alert Dispatcher to midhunmoorthiyedam@gmail.com
+// Automated and On-Demand RD Installment Alert Dispatcher
 async function sendRDDueEmail(rd, isManual = false) {
     const emailTarget = (window.APP_SETTINGS && window.APP_SETTINGS.alertEmail)
         ? window.APP_SETTINGS.alertEmail
@@ -886,49 +1251,17 @@ async function sendRDDueEmail(rd, isManual = false) {
     const dueDateStr = rd.dueDate || "Due Date Reached";
     const alertType = isManual ? "On-Demand Manual RD Alert / Test" : "Automated Monthly RD Installment Due Date Reached";
     const subject = `[MI-AS Wealth] Recurring Deposit (RD) Due Alert: ${bankName} - ₹${formattedMonthlyAmt}`;
-    const noticeMessage = `This is an automated notification from MI-AS Wealth. Your Recurring Deposit (RD) monthly installment with ${bankName} for ₹${formattedMonthlyAmt} (Current Balance: ₹${formattedBalanceAmt}) is due on ${dueDateStr}. Please ensure sufficient balance in your linked bank account.`;
+    const noticeMessage = `Your Recurring Deposit (RD) monthly installment with ${bankName} for ₹${formattedMonthlyAmt} (Current Balance: ₹${formattedBalanceAmt}) is due on ${dueDateStr}.`;
 
-    // Prepare Hidden Form for Silent POST Submission to FormSubmit
-    const form = document.getElementById('fd-email-form');
-    if (form) {
-        form.action = `https://formsubmit.co/${emailTarget}`;
-        const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
-        setVal('fd-email-subject', subject);
-        setVal('fd-email-bank', `Recurring Deposit: ${bankName}`);
-        setVal('fd-email-amount', `₹${formattedMonthlyAmt} (Monthly RD) | Balance: ₹${formattedBalanceAmt}`);
-        setVal('fd-email-duedate', dueDateStr);
-        setVal('fd-email-status', alertType);
-        setVal('fd-email-message', noticeMessage);
-        setVal('fd-email-time', new Date().toLocaleString('en-IN'));
-
-        try {
-            form.submit();
-            console.log(`RD Email dispatched via background form to ${emailTarget}`);
-        } catch (e) {
-            console.warn("Background form submission caught:", e);
-        }
-    }
-
-    // Also attempt AJAX endpoint
-    try {
-        fetch(`https://formsubmit.co/ajax/${emailTarget}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Accept": "application/json" },
-            body: JSON.stringify({
-                _subject: subject,
-                _replyto: emailTarget,
-                "Category": "Recurring Deposit (RD)",
-                "Bank Name": bankName,
-                "Monthly Installment": `₹${formattedMonthlyAmt}`,
-                "Accumulated Balance": `₹${formattedBalanceAmt}`,
-                "Installment Due Date": dueDateStr,
-                "Alert Type": alertType,
-                "Notice": noticeMessage,
-                _template: "table",
-                _captcha: "false"
-            })
-        }).catch(() => { });
-    } catch (err) { }
+    await dispatchReminderEmail({
+        category: "Recurring Deposit (RD)",
+        assetName: bankName,
+        amountLabel: `₹${formattedMonthlyAmt}/mo (Bal: ₹${formattedBalanceAmt})`,
+        dueDate: dueDateStr,
+        alertType,
+        noticeMessage,
+        subject
+    });
 
     // Mark alert date
     rd.lastAlertSent = new Date().toISOString();
@@ -963,26 +1296,36 @@ function checkRDDueDates() {
     });
 }
 
+function getLICFreqMeta(frequency) {
+    switch (frequency) {
+        case 'monthly': return { label: 'Monthly', advLabel: '+1M Paid', months: 1 };
+        case 'quarterly': return { label: 'Quarterly', advLabel: '+3M Paid', months: 3 };
+        case 'half-yearly': return { label: 'Half-Yearly', advLabel: '+6M Paid', months: 6 };
+        default: return { label: 'Yearly', advLabel: '+1Y Paid', months: 12 };
+    }
+}
+
 // Generate status badge HTML for an LIC Policy
 function getLICStatusBadgeHtml(policy) {
     const today = new Date().toISOString().split('T')[0];
-    let statusBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#5E7060]/70 dark:text-[#A4B5A3]/60 bg-black/5 dark:bg-white/5">No date set</span>`;
+    const freqLabel = getLICFreqMeta(policy && policy.frequency).label;
+    let statusBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#285A48]/70 dark:text-[#B0E4CC]/60 bg-[#B0E4CC]/25 dark:bg-[#285A48]/30">${freqLabel} • No date</span>`;
 
     if (policy && policy.dueDate) {
         const diffMs = new Date(policy.dueDate + "T00:00:00") - new Date(today + "T00:00:00");
         const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
 
         if (diffDays < 0) {
-            statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#C8A96B]/25 text-[#967634] dark:text-[#C8A96B] border border-[#C8A96B]/40"><i class="fa-solid fa-clock-rotate-left text-[9px]"></i> Premium Overdue (${Math.abs(diffDays)}d)</span>`;
+            statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#285A48] text-[#B0E4CC]"><i class="fa-solid fa-clock-rotate-left text-[9px]"></i> ${freqLabel} Overdue (${Math.abs(diffDays)}d)</span>`;
         } else if (diffDays === 0) {
-            statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#8FA28A]/25 text-[#5A6D58] dark:text-[#8FA28A] border border-[#8FA28A]/40 animate-pulse"><i class="fa-solid fa-bell text-[9px]"></i> Premium Due Today!</span>`;
+            statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#408A71] text-white animate-pulse"><i class="fa-solid fa-bell text-[9px]"></i> ${freqLabel} Due Today!</span>`;
         } else {
-            statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#5A6D58] dark:text-[#A4B5A3] bg-[#8FA28A]/15"><i class="fa-regular fa-calendar-check text-[9px]"></i> ${diffDays}d left</span>`;
+            statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#285A48] dark:text-[#B0E4CC] bg-[#B0E4CC]/40 dark:bg-[#285A48]/50"><i class="fa-regular fa-calendar-check text-[9px]"></i> ${freqLabel} • ${diffDays}d</span>`;
         }
     }
 
     const alertSentNotice = (policy && policy.lastAlertSent)
-        ? `<span class="text-[9px] text-[#5E7060]/80 dark:text-[#A4B5A3]/80 block mt-0.5" title="Premium alert dispatched on ${policy.lastAlertSent}"><i class="fa-solid fa-check-double text-[#8FA28A]"></i> Alerted ${new Date(policy.lastAlertSent).toLocaleDateString()}</span>`
+        ? `<span class="text-[9px] text-[#285A48]/80 dark:text-[#B0E4CC]/75 block mt-0.5" title="Premium alert dispatched on ${policy.lastAlertSent}"><i class="fa-solid fa-check-double text-[#408A71]"></i> Alerted ${new Date(policy.lastAlertSent).toLocaleDateString()}</span>`
         : '';
 
     return `<div>${statusBadge}${alertSentNotice}</div>`;
@@ -997,74 +1340,100 @@ function updateLICRowBadge(idx) {
 
 // Dynamic LIC & Life Insurance Policies Management
 function renderLICRows() {
-    const tbody = document.getElementById('lic-table-body');
-    if (!tbody) return;
-    tbody.innerHTML = '';
+    const container = document.getElementById('lic-table-body');
+    if (!container) return;
+    container.innerHTML = '';
 
     if (!state.lic || state.lic.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="7" class="py-6 text-center text-[#5E7060]/70 dark:text-[#A4B5A3]/60 font-medium">
-                    <i class="fa-solid fa-shield-halved text-base mb-1 block opacity-40"></i>
-                    No life insurance policies recorded yet. Click <span class="text-[#8FA28A] font-bold cursor-pointer" onclick="addLICRow()">+ Add Policy</span> above.
-                </td>
-            </tr>
+        container.innerHTML = `
+            <div class="col-span-full py-8 text-center text-[#285A48]/70 dark:text-[#B0E4CC]/60 font-medium text-xs bg-[#EDF7F2]/60 dark:bg-[#091413]/50 rounded-2xl border border-dashed border-[#B0E4CC] dark:border-[#285A48]">
+                <i class="fa-solid fa-shield-halved text-lg mb-1.5 block opacity-40"></i>
+                No life insurance policies recorded yet. Tap <span class="text-[#408A71] font-bold cursor-pointer" onclick="addLICRow()">+ Add Policy</span> above.
+            </div>
         `;
         return;
     }
 
     state.lic.forEach((policy, idx) => {
         const badgeMarkup = getLICStatusBadgeHtml(policy);
+        const freq = policy.frequency || 'yearly';
+        const freqMeta = getLICFreqMeta(freq);
 
-        tbody.innerHTML += `
-            <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors" id="lic-row-${idx}">
-                <td class="py-2.5 pr-2 min-w-[130px]">
-                    <input type="text" value="${policy.name || ''}" placeholder="e.g. LIC Jeevan Labh" oninput="updateLICField(${idx}, 'name', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition">
-                </td>
-                <td class="py-2.5 px-2 w-24 min-w-[85px]">
-                    <input type="text" value="${policy.policyNo || ''}" placeholder="Policy No." oninput="updateLICField(${idx}, 'policyNo', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-mono focus:outline-none transition">
-                </td>
-                <td class="py-2.5 px-2 w-24 min-w-[85px]">
-                    <input type="number" value="${policy.premium !== undefined && policy.premium !== null ? policy.premium : ''}" placeholder="0" oninput="updateLICField(${idx}, 'premium', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition tabular-nums" title="Premium Amount (₹)">
-                </td>
-                <td class="py-2.5 px-2 w-24 min-w-[85px]">
-                    <input type="number" value="${policy.sumAssured !== undefined && policy.sumAssured !== null ? policy.sumAssured : ''}" placeholder="0" oninput="updateLICField(${idx}, 'sumAssured', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition tabular-nums" title="Sum Assured / Life Cover (₹)">
-                </td>
-                <td class="py-2.5 px-2 min-w-[125px]">
-                    <input type="date" value="${policy.dueDate || ''}" onchange="updateLICField(${idx}, 'dueDate', this.value)" oninput="updateLICField(${idx}, 'dueDate', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition cursor-pointer" title="Premium Due Date">
-                </td>
-                <td class="py-2.5 px-2 min-w-[110px]">
-                    <div class="flex items-center gap-1.5">
-                        <div id="lic-badge-box-${idx}">
-                            ${badgeMarkup}
-                        </div>
+        container.innerHTML += `
+            <div id="lic-row-${idx}" class="p-3.5 rounded-2xl bg-[#EDF7F2]/85 dark:bg-[#091413]/80 border border-[#B0E4CC]/80 dark:border-[#285A48]/70 hover:border-[#408A71] transition-all shadow-2xs space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex-1 min-w-0">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Policy / Plan Name</label>
+                        <input type="text" value="${policy.name || ''}" placeholder="e.g. LIC Jeevan Labh" oninput="updateLICField(${idx}, 'name', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-2.5 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-xs font-semibold focus:outline-none transition">
+                    </div>
+                    <button type="button" onclick="removeLICRow(${idx})" data-edit-only="true"
+                        class="mt-4 text-[#285A48]/60 dark:text-[#B0E4CC]/60 hover:text-[#408A71] hover:bg-[#408A71]/15 p-1.5 rounded-lg transition active:scale-90 shrink-0"
+                        title="Delete policy">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Policy No.</label>
+                        <input type="text" value="${policy.policyNo || ''}" placeholder="Policy No." oninput="updateLICField(${idx}, 'policyNo', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-2 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-xs font-mono focus:outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Pay Cycle</label>
+                        <select onchange="updateLICField(${idx}, 'frequency', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] rounded-xl px-1.5 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-[11px] font-bold focus:outline-none cursor-pointer">
+                            <option value="monthly" ${freq === 'monthly' ? 'selected' : ''}>Monthly</option>
+                            <option value="quarterly" ${freq === 'quarterly' ? 'selected' : ''}>Quarterly</option>
+                            <option value="half-yearly" ${freq === 'half-yearly' ? 'selected' : ''}>Half-Yearly</option>
+                            <option value="yearly" ${freq === 'yearly' ? 'selected' : ''}>Yearly</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Due Date</label>
+                        <input type="date" value="${policy.dueDate || ''}" onchange="updateLICField(${idx}, 'dueDate', this.value)" oninput="updateLICField(${idx}, 'dueDate', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-1.5 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-[11px] font-semibold focus:outline-none transition cursor-pointer">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Paid Till Now</label>
+                        <input type="number" value="${policy.totalPaid !== undefined && policy.totalPaid !== null ? policy.totalPaid : ''}" placeholder="0" oninput="updateLICField(${idx}, 'totalPaid', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-2 py-1.5 w-full text-[#091413] dark:text-[#B0E4CC] text-xs font-extrabold focus:outline-none transition tabular-nums">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">${freqMeta.label} Prem</label>
+                        <input type="number" value="${policy.premium !== undefined && policy.premium !== null ? policy.premium : ''}" placeholder="0" oninput="updateLICField(${idx}, 'premium', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-2 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-xs font-bold focus:outline-none transition tabular-nums">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Maturity Sum</label>
+                        <input type="number" value="${policy.sumAssured !== undefined && policy.sumAssured !== null ? policy.sumAssured : ''}" placeholder="0" oninput="updateLICField(${idx}, 'sumAssured', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-2 py-1.5 w-full text-[#408A71] dark:text-[#B0E4CC] text-xs font-bold focus:outline-none transition tabular-nums">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#B0E4CC]/60 dark:border-[#285A48]/60">
+                    <div id="lic-badge-box-${idx}">${badgeMarkup}</div>
+                    <div class="flex items-center gap-1.5 shrink-0">
                         <button type="button" onclick="triggerLICEmailManual(${idx})"
-                            class="p-1.5 text-xs text-[#8FA28A] hover:bg-[#8FA28A]/15 rounded-lg transition active:scale-95 shrink-0"
+                            class="p-1.5 text-xs text-[#408A71] dark:text-[#B0E4CC] bg-[#408A71]/15 hover:bg-[#408A71]/25 rounded-lg transition active:scale-95"
                             title="Send / Test premium due alert to midhunmoorthiyedam@gmail.com">
                             <i class="fa-solid fa-paper-plane"></i>
                         </button>
                         <button type="button" onclick="advanceLICYear(${idx})"
-                            class="p-1 px-1.5 text-[10px] font-bold text-[#967634] dark:text-[#C8A96B] hover:bg-[#C8A96B]/15 rounded-lg transition active:scale-95 shrink-0 border border-[#C8A96B]/30"
-                            title="Premium Paid / Advance date +1 Year">
-                            +1Y
+                            class="px-2 py-1 text-[10px] font-bold text-white bg-[#285A48] hover:bg-[#408A71] rounded-lg transition active:scale-95"
+                            title="Premium Paid: Add premium to Total Paid & advance due date (${freqMeta.label})">
+                            ${freqMeta.advLabel}
                         </button>
                     </div>
-                </td>
-                <td class="py-2.5 pl-2 text-right w-8">
-                    <button type="button" onclick="removeLICRow(${idx})"
-                        class="text-[#5E7060]/60 dark:text-[#A4B5A3]/60 hover:text-[#C8A96B] hover:bg-[#C8A96B]/15 p-1.5 rounded-lg transition active:scale-90"
-                        title="Delete policy">
-                        <i class="fa-solid fa-trash-can text-xs"></i>
-                    </button>
-                </td>
-            </tr>
+                </div>
+            </div>
         `;
     });
+    applyEditModeState();
 }
 
 function addLICRow() {
@@ -1072,7 +1441,9 @@ function addLICRow() {
     state.lic.push({
         name: '',
         policyNo: '',
+        frequency: 'monthly',
         premium: 0,
+        totalPaid: 0,
         sumAssured: 0,
         dueDate: '',
         lastAlertSent: null
@@ -1083,8 +1454,12 @@ function addLICRow() {
 
 function updateLICField(idx, field, val) {
     if (!state.lic || !state.lic[idx]) return;
-    if (field === 'premium' || field === 'sumAssured') {
+    if (field === 'premium' || field === 'sumAssured' || field === 'totalPaid') {
         state.lic[idx][field] = val === '' ? '' : (parseFloat(val) || 0);
+        saveAndRecalculate();
+    } else if (field === 'frequency') {
+        state.lic[idx].frequency = val;
+        renderLICRows();
         saveAndRecalculate();
     } else if (field === 'name' || field === 'policyNo') {
         state.lic[idx][field] = val;
@@ -1100,8 +1475,11 @@ function updateLICField(idx, field, val) {
 function advanceLICYear(idx) {
     if (!state.lic || !state.lic[idx]) return;
     const policy = state.lic[idx];
+    const prem = parseFloat(policy.premium) || 0;
+    const freqMeta = getLICFreqMeta(policy.frequency || 'yearly');
+    policy.totalPaid = (parseFloat(policy.totalPaid) || 0) + prem;
     let baseDate = policy.dueDate ? new Date(policy.dueDate + "T00:00:00") : new Date();
-    baseDate.setFullYear(baseDate.getFullYear() + 1);
+    baseDate.setMonth(baseDate.getMonth() + freqMeta.months);
     policy.dueDate = baseDate.toISOString().split('T')[0];
     policy.lastAlertSent = null;
     localStorage.setItem('family_wealth_state', JSON.stringify(state));
@@ -1134,52 +1512,20 @@ async function sendLICDueEmail(policy, isManual = false) {
     const sumAssuredAmt = parseFloat(policy.sumAssured) || 0;
     const formattedSumAssured = sumAssuredAmt.toLocaleString('en-IN');
     const dueDateStr = policy.dueDate || "Due Date Reached";
-    const alertType = isManual ? "On-Demand Manual LIC Alert / Test" : "Automated Policy Premium Due Date Reached";
+    const freqLabel = getLICFreqMeta(policy.frequency || 'yearly').label;
+    const alertType = isManual ? `On-Demand Manual LIC Alert (${freqLabel})` : `Automated ${freqLabel} Policy Premium Due`;
     const subject = `[MI-AS Wealth] LIC Premium Due Alert: ${policyName} - ₹${formattedPremium}`;
-    const noticeMessage = `This is an automated policy premium reminder from MI-AS Wealth. Your premium payment of ₹${formattedPremium} for ${policyName} ${policyNoStr} (Sum Assured: ₹${formattedSumAssured}) is due on ${dueDateStr}. Please complete your premium renewal before the due date to ensure uninterrupted coverage.`;
+    const noticeMessage = `Your ${freqLabel.toLowerCase()} LIC premium payment of ₹${formattedPremium} for ${policyName} ${policyNoStr} (Maturity Sum: ₹${formattedSumAssured}) is due on ${dueDateStr}.`;
 
-    // Prepare Hidden Form for Silent POST Submission to FormSubmit
-    const form = document.getElementById('fd-email-form');
-    if (form) {
-        form.action = `https://formsubmit.co/${emailTarget}`;
-        const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
-        setVal('fd-email-subject', subject);
-        setVal('fd-email-bank', `LIC / Insurance: ${policyName} ${policyNoStr}`);
-        setVal('fd-email-amount', `₹${formattedPremium} (Premium) | Cover: ₹${formattedSumAssured}`);
-        setVal('fd-email-duedate', dueDateStr);
-        setVal('fd-email-status', alertType);
-        setVal('fd-email-message', noticeMessage);
-        setVal('fd-email-time', new Date().toLocaleString('en-IN'));
-
-        try {
-            form.submit();
-            console.log(`LIC Email dispatched via background form to ${emailTarget}`);
-        } catch (e) {
-            console.warn("Background form submission caught:", e);
-        }
-    }
-
-    // Also attempt AJAX endpoint
-    try {
-        fetch(`https://formsubmit.co/ajax/${emailTarget}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Accept": "application/json" },
-            body: JSON.stringify({
-                _subject: subject,
-                _replyto: emailTarget,
-                "Category": "LIC Policy Premium",
-                "Policy Name": policyName,
-                "Policy Number": policy.policyNo || "N/A",
-                "Premium Amount": `₹${formattedPremium}`,
-                "Sum Assured": `₹${formattedSumAssured}`,
-                "Premium Due Date": dueDateStr,
-                "Alert Type": alertType,
-                "Notice": noticeMessage,
-                _template: "table",
-                _captcha: "false"
-            })
-        }).catch(() => { });
-    } catch (err) { }
+    await dispatchReminderEmail({
+        category: "LIC Policy Premium",
+        assetName: `${policyName} ${policyNoStr}`.trim(),
+        amountLabel: `₹${formattedPremium} (${freqLabel}) | Cover: ₹${formattedSumAssured}`,
+        dueDate: dueDateStr,
+        alertType,
+        noticeMessage,
+        subject
+    });
 
     // Mark alert date
     policy.lastAlertSent = new Date().toISOString();
@@ -1219,29 +1565,86 @@ setInterval(() => {
     checkFDDueDates();
     checkRDDueDates();
     checkSIPDueDates();
+    checkStockSIPDueDates();
     checkLICDueDates();
 }, 1800000);
 
-// Generate status badge HTML for a Mutual Fund SIP
-function getMFStatusBadgeHtml(mf) {
-    const today = new Date().toISOString().split('T')[0];
-    let statusBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#5E7060]/70 dark:text-[#A4B5A3]/60 bg-black/5 dark:bg-white/5">No SIP date</span>`;
+// Shared SIP Frequency Helpers (Daily on Market Days Mon-Fri, Weekly, Monthly)
+function isMarketWorkingDay(dateObj = new Date()) {
+    const day = dateObj.getDay();
+    return day >= 1 && day <= 5;
+}
 
-    if (mf && mf.sipDate) {
-        const diffMs = new Date(mf.sipDate + "T00:00:00") - new Date(today + "T00:00:00");
+function getNextMarketDayStr(fromDateStr) {
+    let d = fromDateStr ? new Date(fromDateStr + "T00:00:00") : new Date();
+    d.setDate(d.getDate() + 1);
+    while (!isMarketWorkingDay(d)) {
+        d.setDate(d.getDate() + 1);
+    }
+    return d.toISOString().split('T')[0];
+}
+
+function getMonthlyEquivalentSip(amount, frequency) {
+    const amt = parseFloat(amount) || 0;
+    if (amt <= 0 || frequency === 'none') return 0;
+    if (frequency === 'daily') return amt * 22; // ~22 market working days/month
+    if (frequency === 'weekly') return amt * 4;
+    return amt;
+}
+
+function advanceSIPDateByFrequency(currentDateStr, frequency) {
+    if (frequency === 'daily') {
+        return getNextMarketDayStr(currentDateStr);
+    }
+    let baseDate = currentDateStr ? new Date(currentDateStr + "T00:00:00") : new Date();
+    if (frequency === 'weekly') {
+        baseDate.setDate(baseDate.getDate() + 7);
+    } else {
+        baseDate.setMonth(baseDate.getMonth() + 1);
+    }
+    return baseDate.toISOString().split('T')[0];
+}
+
+function getSIPAdvanceLabel(frequency) {
+    if (frequency === 'daily') return '+1 Mkt Day';
+    if (frequency === 'weekly') return '+1W';
+    return '+1M';
+}
+
+// Generate status badge HTML for Mutual Fund or Stock SIP
+function getMFStatusBadgeHtml(item) {
+    const freq = (item && item.sipFrequency) || 'monthly';
+    if (freq === 'none') {
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#285A48]/70 dark:text-[#B0E4CC]/60 bg-[#B0E4CC]/25 dark:bg-[#285A48]/30">One-time / No SIP</span>`;
+    }
+
+    if (freq === 'daily') {
+        const marketOpen = isMarketWorkingDay(new Date());
+        if (marketOpen) {
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#408A71]/20 text-[#285A48] dark:text-[#B0E4CC] border border-[#408A71]/40"><span class="w-1.5 h-1.5 rounded-full bg-[#408A71] animate-pulse"></span> Market Open • Daily SIP</span>`;
+        }
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#285A48]/15 dark:bg-[#285A48]/50 text-[#285A48] dark:text-[#B0E4CC]/80"><i class="fa-solid fa-pause text-[9px]"></i> Weekend • Resumes Mon</span>`;
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+    const freqTag = freq === 'weekly' ? 'Weekly' : 'Monthly';
+    let statusBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#285A48]/75 dark:text-[#B0E4CC]/70 bg-[#B0E4CC]/30 dark:bg-[#285A48]/40">${freqTag} • Set date</span>`;
+
+    if (item && item.sipDate) {
+        const diffMs = new Date(item.sipDate + "T00:00:00") - new Date(today + "T00:00:00");
         const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
 
         if (diffDays < 0) {
-            statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#C8A96B]/25 text-[#967634] dark:text-[#C8A96B] border border-[#C8A96B]/40"><i class="fa-solid fa-clock-rotate-left text-[9px]"></i> SIP Overdue (${Math.abs(diffDays)}d)</span>`;
+            statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#285A48] text-[#B0E4CC]"><i class="fa-solid fa-clock-rotate-left text-[9px]"></i> ${freqTag} Overdue (${Math.abs(diffDays)}d)</span>`;
         } else if (diffDays === 0) {
-            statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#8FA28A]/25 text-[#5A6D58] dark:text-[#8FA28A] border border-[#8FA28A]/40 animate-pulse"><i class="fa-solid fa-bell text-[9px]"></i> SIP Due Today!</span>`;
+            statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#408A71] text-white animate-pulse"><i class="fa-solid fa-bell text-[9px]"></i> ${freqTag} Due Today!</span>`;
         } else {
-            statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#5A6D58] dark:text-[#A4B5A3] bg-[#8FA28A]/15"><i class="fa-regular fa-calendar-check text-[9px]"></i> ${diffDays}d left</span>`;
+            statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold text-[#285A48] dark:text-[#B0E4CC] bg-[#B0E4CC]/40 dark:bg-[#285A48]/50"><i class="fa-regular fa-calendar-check text-[9px]"></i> ${freqTag} • ${diffDays}d</span>`;
         }
     }
 
-    const alertSentNotice = (mf && mf.lastSipAlertSent)
-        ? `<span class="text-[9px] text-[#5E7060]/80 dark:text-[#A4B5A3]/80 block mt-0.5" title="SIP alert dispatched on ${mf.lastSipAlertSent}"><i class="fa-solid fa-check-double text-[#8FA28A]"></i> Alerted ${new Date(mf.lastSipAlertSent).toLocaleDateString()}</span>`
+    const alertSentNotice = (item && item.lastSipAlertSent)
+        ? `<span class="text-[9px] text-[#285A48]/80 dark:text-[#B0E4CC]/75 block mt-0.5" title="SIP alert dispatched on ${item.lastSipAlertSent}"><i class="fa-solid fa-check-double text-[#408A71]"></i> Alerted ${new Date(item.lastSipAlertSent).toLocaleDateString()}</span>`
         : '';
 
     return `<div>${statusBadge}${alertSentNotice}</div>`;
@@ -1256,89 +1659,131 @@ function updateMFRowBadge(idx) {
 
 // Dynamic MF & SIP Management
 function renderMFRows() {
-    const tbody = document.getElementById('mf-table-body');
-    if (!tbody) return;
-    tbody.innerHTML = '';
+    const container = document.getElementById('mf-table-body');
+    if (!container) return;
+    container.innerHTML = '';
     if (!state.mutualFunds || state.mutualFunds.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="8" class="py-6 text-center text-[#5E7060]/70 dark:text-[#A4B5A3]/60 font-medium">
-                    <i class="fa-solid fa-chart-line text-lg mb-1 block opacity-40"></i>
-                    No mutual funds or SIPs tracked yet. Click <span class="text-[#8FA28A] font-bold cursor-pointer" onclick="addMFRow()">+ Add Fund</span> above.
-                </td>
-            </tr>
+        container.innerHTML = `
+            <div class="col-span-full py-8 text-center text-[#285A48]/70 dark:text-[#B0E4CC]/60 font-medium text-xs bg-[#EDF7F2]/60 dark:bg-[#091413]/50 rounded-2xl border border-dashed border-[#B0E4CC] dark:border-[#285A48]">
+                <i class="fa-solid fa-chart-line text-lg mb-1.5 block opacity-40"></i>
+                No mutual funds or SIPs tracked yet. Tap <span class="text-[#408A71] font-bold cursor-pointer" onclick="addMFRow()">+ Add Fund</span> above.
+            </div>
         `;
         return;
     }
 
     state.mutualFunds.forEach((mf, idx) => {
         const navVal = mf.latestNav !== undefined && mf.latestNav !== null ? parseFloat(mf.latestNav).toFixed(2) : "100.00";
-        tbody.innerHTML += `
-            <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors" id="mf-row-${idx}">
-                <td class="py-2.5 pr-2 min-w-[130px]">
-                    <input type="text" value="${mf.name || ''}" placeholder="e.g. HDFC Flexi Cap" oninput="updateMFField(${idx}, 'name', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition">
-                </td>
-                <td class="py-2.5 px-2 w-16 min-w-[65px]">
-                    <input type="number" step="any" value="${mf.units !== undefined && mf.units !== null ? mf.units : ''}" placeholder="0" oninput="updateMFField(${idx}, 'units', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition tabular-nums">
-                </td>
-                <td class="py-2.5 px-2 min-w-[145px]">
-                    <div class="flex items-center gap-1.5">
-                        <input type="text" value="${mf.code || ''}" placeholder="Code" oninput="updateMFField(${idx}, 'code', this.value)"
-                            class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2 py-1.5 w-16 text-[#1C241E] dark:text-[#F7F4ED] text-xs font-mono placeholder-[#5E7060]/50 focus:outline-none transition shrink-0">
-                        <button type="button" onclick="fetchNav(${idx})"
-                            class="bg-[#FCFAF6] dark:bg-[#1A201B] hover:bg-[#8FA28A]/15 hover:text-[#8FA28A] border border-[#C7D3C0] dark:border-[#8FA28A]/30 px-2 py-1.5 rounded-xl text-[10px] flex items-center gap-1 font-bold text-[#5E7060] dark:text-[#A4B5A3] transition shrink-0 active:scale-95 shadow-2xs" title="Fetch NAV from mfapi.in">
-                            <i class="fa-solid fa-arrows-rotate text-[9px] text-[#8FA28A]"></i> NAV
-                        </button>
-                        <span id="mf-nav-${idx}" class="text-[10px] font-mono text-[#5E7060]/80 dark:text-[#A4B5A3]/80 tabular-nums shrink-0" title="Latest NAV">₹${navVal}</span>
+        const freq = mf.sipFrequency || 'monthly';
+        const isOneTime = freq === 'none';
+        const isDaily = freq === 'daily';
+        container.innerHTML += `
+            <div id="mf-row-${idx}" class="p-3.5 rounded-2xl bg-[#EDF7F2]/85 dark:bg-[#091413]/80 border border-[#B0E4CC]/80 dark:border-[#285A48]/70 hover:border-[#408A71] transition-all shadow-2xs space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex-1 min-w-0">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Fund Name</label>
+                        <input type="text" value="${mf.name || ''}" placeholder="e.g. HDFC Flexi Cap" oninput="updateMFField(${idx}, 'name', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-2.5 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-xs font-semibold focus:outline-none transition">
                     </div>
-                </td>
-                <td class="py-2.5 px-2 w-24 min-w-[85px]">
-                    <input type="number" value="${mf.sipAmount !== undefined && mf.sipAmount !== null ? mf.sipAmount : ''}" placeholder="0" oninput="updateMFField(${idx}, 'sipAmount', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2.5 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition tabular-nums" title="Monthly SIP (₹)">
-                </td>
-                <td class="py-2.5 px-2 min-w-[125px]">
-                    <input type="date" value="${mf.sipDate || ''}" onchange="updateMFField(${idx}, 'sipDate', this.value)" oninput="updateMFField(${idx}, 'sipDate', this.value)"
-                        class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#8FA28A] focus:ring-2 focus:ring-[#8FA28A]/15 rounded-xl px-2 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition cursor-pointer" title="Next SIP Installment Date">
-                </td>
-                <td class="py-2.5 px-2 min-w-[110px]">
-                    <div class="flex items-center gap-1.5">
-                        <div id="mf-badge-box-${idx}">
-                            ${getMFStatusBadgeHtml(mf)}
+                    <div class="text-right shrink-0">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Current Value</span>
+                        <span id="mf-val-${idx}" class="text-sm font-extrabold text-[#408A71] dark:text-[#B0E4CC] tabular-nums">₹0</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Invested (₹)</label>
+                        <input type="number" step="any" value="${mf.investedAmount !== undefined && mf.investedAmount !== null ? mf.investedAmount : ''}" placeholder="0" oninput="updateMFField(${idx}, 'investedAmount', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-2 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-xs font-bold focus:outline-none transition tabular-nums">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Units</label>
+                        <input type="number" step="any" value="${mf.units !== undefined && mf.units !== null ? mf.units : ''}" placeholder="0" oninput="updateMFField(${idx}, 'units', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-2 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-xs font-bold focus:outline-none transition tabular-nums">
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80">Code</label>
+                            <span id="mf-nav-${idx}" class="text-[10px] font-mono font-bold text-[#285A48] dark:text-[#B0E4CC] tabular-nums">₹${navVal}</span>
                         </div>
+                        <div class="flex items-center gap-1">
+                            <input type="text" value="${mf.code || ''}" placeholder="Code" oninput="updateMFField(${idx}, 'code', this.value)"
+                                class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-1.5 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-xs font-mono placeholder-[#285A48]/40 focus:outline-none transition">
+                            <button type="button" onclick="fetchNav(${idx})"
+                                class="bg-white dark:bg-[#0F1F1C] hover:bg-[#B0E4CC]/40 border border-[#B0E4CC] dark:border-[#285A48] px-2 py-1.5 rounded-xl text-[10px] flex items-center font-bold text-[#408A71] dark:text-[#B0E4CC] transition shrink-0 active:scale-95" title="Fetch NAV from mfapi.in">
+                                <i class="fa-solid fa-arrows-rotate text-[9px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Profit Row -->
+                <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/75 dark:bg-[#0F1F1C]/80 border border-[#B0E4CC]/60 dark:border-[#285A48]/60">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/75">Profit / Loss</span>
+                    <span id="mf-profit-${idx}" class="text-xs font-extrabold tabular-nums text-[#408A71]">₹0 (0.0%)</span>
+                </div>
+
+                <div class="grid ${isOneTime ? 'grid-cols-1' : 'grid-cols-3'} gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Investment Mode</label>
+                        <select onchange="updateMFField(${idx}, 'sipFrequency', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] rounded-xl px-2 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-[11px] font-bold focus:outline-none cursor-pointer">
+                            <option value="none" ${freq === 'none' ? 'selected' : ''}>One-Time (Lumpsum)</option>
+                            <option value="daily" ${freq === 'daily' ? 'selected' : ''}>Daily (Market Days)</option>
+                            <option value="weekly" ${freq === 'weekly' ? 'selected' : ''}>Weekly SIP</option>
+                            <option value="monthly" ${freq === 'monthly' ? 'selected' : ''}>Monthly SIP</option>
+                        </select>
+                    </div>
+                    ${!isOneTime ? `
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">SIP Amt (₹)</label>
+                        <input type="number" value="${mf.sipAmount !== undefined && mf.sipAmount !== null ? mf.sipAmount : ''}" placeholder="0" oninput="updateMFField(${idx}, 'sipAmount', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-2 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-xs font-bold focus:outline-none transition tabular-nums">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">${isDaily ? 'Next Mkt Day' : 'Next SIP'}</label>
+                        <input type="date" value="${mf.sipDate || ''}" onchange="updateMFField(${idx}, 'sipDate', this.value)" oninput="updateMFField(${idx}, 'sipDate', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-1.5 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-[11px] font-semibold focus:outline-none transition cursor-pointer">
+                    </div>` : ''}
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#B0E4CC]/60 dark:border-[#285A48]/60">
+                    <div id="mf-badge-box-${idx}">${getMFStatusBadgeHtml(mf)}</div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        ${!isOneTime ? `
                         <button type="button" onclick="triggerMFSipEmailManual(${idx})"
-                            class="p-1.5 text-xs text-[#8FA28A] hover:bg-[#8FA28A]/15 rounded-lg transition active:scale-95 shrink-0"
+                            class="p-1.5 text-xs text-[#408A71] dark:text-[#B0E4CC] bg-[#408A71]/15 hover:bg-[#408A71]/25 rounded-lg transition active:scale-95"
                             title="Send / Test SIP alert to midhunmoorthiyedam@gmail.com">
                             <i class="fa-solid fa-paper-plane"></i>
                         </button>
                         <button type="button" onclick="advanceSipMonth(${idx})"
-                            class="p-1 px-1.5 text-[10px] font-bold text-[#967634] dark:text-[#C8A96B] hover:bg-[#C8A96B]/15 rounded-lg transition active:scale-95 shrink-0 border border-[#C8A96B]/30"
-                            title="SIP Paid / Advance date +1 Month">
-                            +1M
+                            class="px-2 py-1 text-[10px] font-bold text-white bg-[#285A48] hover:bg-[#408A71] rounded-lg transition active:scale-95"
+                            title="SIP Paid / Advance to next ${freq} date">
+                            ${getSIPAdvanceLabel(freq)}
+                        </button>` : ''}
+                        <button type="button" onclick="removeMF(${idx})" data-edit-only="true"
+                            class="text-[#285A48]/60 dark:text-[#B0E4CC]/60 hover:text-[#408A71] hover:bg-[#408A71]/15 p-1.5 rounded-lg transition active:scale-90"
+                            title="Delete fund">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
                         </button>
                     </div>
-                </td>
-                <td class="py-2.5 px-2 text-right font-extrabold text-[#5A6D58] dark:text-[#8FA28A] tabular-nums whitespace-nowrap min-w-[80px]" id="mf-val-${idx}">₹0</td>
-                <td class="py-2.5 pl-2 text-right w-8">
-                    <button type="button" onclick="removeMF(${idx})"
-                        class="text-[#5E7060]/60 dark:text-[#A4B5A3]/60 hover:text-[#C8A96B] hover:bg-[#C8A96B]/15 p-1.5 rounded-lg transition active:scale-90"
-                        title="Delete fund">
-                        <i class="fa-solid fa-trash-can text-xs"></i>
-                    </button>
-                </td>
-            </tr>
+                </div>
+            </div>
         `;
     });
+    applyEditModeState();
 }
 
 function addMFRow() {
     if (!state.mutualFunds) state.mutualFunds = [];
     state.mutualFunds.push({
         name: 'New Fund',
+        investedAmount: 0,
         units: 0,
         latestNav: 100,
         code: '',
+        sipFrequency: 'monthly',
         sipAmount: 0,
         sipDate: '',
         lastSipAlertSent: null
@@ -1349,17 +1794,18 @@ function addMFRow() {
 
 function updateMFField(idx, field, val) {
     if (!state.mutualFunds || !state.mutualFunds[idx]) return;
-    if (field === 'units') {
-        state.mutualFunds[idx].units = val === '' ? '' : (parseFloat(val) || 0);
+    if (field === 'units' || field === 'sipAmount' || field === 'investedAmount') {
+        state.mutualFunds[idx][field] = val === '' ? '' : (parseFloat(val) || 0);
         saveAndRecalculate();
-    } else if (field === 'sipAmount') {
-        state.mutualFunds[idx].sipAmount = val === '' ? '' : (parseFloat(val) || 0);
+    } else if (field === 'sipFrequency') {
+        state.mutualFunds[idx].sipFrequency = val;
+        if (val === 'daily' && !state.mutualFunds[idx].sipDate) {
+            state.mutualFunds[idx].sipDate = getNextMarketDayStr();
+        }
+        renderMFRows();
         saveAndRecalculate();
-    } else if (field === 'name') {
-        state.mutualFunds[idx].name = val;
-        localStorage.setItem('family_wealth_state', JSON.stringify(state));
-    } else if (field === 'code') {
-        state.mutualFunds[idx].code = val;
+    } else if (field === 'name' || field === 'code') {
+        state.mutualFunds[idx][field] = val;
         localStorage.setItem('family_wealth_state', JSON.stringify(state));
     } else if (field === 'sipDate') {
         state.mutualFunds[idx].sipDate = val;
@@ -1372,9 +1818,7 @@ function updateMFField(idx, field, val) {
 function advanceSipMonth(idx) {
     if (!state.mutualFunds || !state.mutualFunds[idx]) return;
     const mf = state.mutualFunds[idx];
-    let baseDate = mf.sipDate ? new Date(mf.sipDate + "T00:00:00") : new Date();
-    baseDate.setMonth(baseDate.getMonth() + 1);
-    mf.sipDate = baseDate.toISOString().split('T')[0];
+    mf.sipDate = advanceSIPDateByFrequency(mf.sipDate, mf.sipFrequency || 'monthly');
     mf.lastSipAlertSent = null;
     localStorage.setItem('family_wealth_state', JSON.stringify(state));
     renderMFRows();
@@ -1399,53 +1843,24 @@ async function sendSIPDueEmail(mf, isManual = false) {
         : "midhunmoorthiyedam@gmail.com";
 
     const fundName = mf.name || "Mutual Fund Scheme";
+    const freq = mf.sipFrequency || 'monthly';
+    const freqLabel = freq === 'daily' ? 'Daily (Market Day)' : (freq === 'weekly' ? 'Weekly' : 'Monthly');
     const sipAmt = parseFloat(mf.sipAmount) || 0;
     const formattedSipAmt = sipAmt.toLocaleString('en-IN');
     const dueDateStr = mf.sipDate || "Due Date Reached";
-    const alertType = isManual ? "On-Demand Manual SIP Alert / Test" : "Automated Monthly SIP Due Date Reached";
+    const alertType = isManual ? `On-Demand Manual SIP Alert (${freqLabel})` : `Automated ${freqLabel} SIP Due`;
     const subject = `[MI-AS Wealth] Mutual Fund SIP Due Alert: ${fundName} - ₹${formattedSipAmt}`;
-    const noticeMessage = `This is an automated SIP reminder from MI-AS Wealth. Your monthly Systematic Investment Plan (SIP) installment of ₹${formattedSipAmt} for ${fundName} is due on ${dueDateStr}. Please ensure sufficient balance in your linked bank account.`;
+    const noticeMessage = `Your ${freqLabel} Mutual Fund SIP installment of ₹${formattedSipAmt} for ${fundName} is due on ${dueDateStr}.`;
 
-    // Prepare Hidden Form for Silent POST Submission to FormSubmit
-    const form = document.getElementById('fd-email-form');
-    if (form) {
-        form.action = `https://formsubmit.co/${emailTarget}`;
-        const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
-        setVal('fd-email-subject', subject);
-        setVal('fd-email-bank', `Mutual Fund: ${fundName}`);
-        setVal('fd-email-amount', `₹${formattedSipAmt} (Monthly SIP)`);
-        setVal('fd-email-duedate', dueDateStr);
-        setVal('fd-email-status', alertType);
-        setVal('fd-email-message', noticeMessage);
-        setVal('fd-email-time', new Date().toLocaleString('en-IN'));
-
-        try {
-            form.submit();
-            console.log(`SIP Email dispatched via background form to ${emailTarget}`);
-        } catch (e) {
-            console.warn("Background form submission caught:", e);
-        }
-    }
-
-    // Also attempt AJAX endpoint
-    try {
-        fetch(`https://formsubmit.co/ajax/${emailTarget}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Accept": "application/json" },
-            body: JSON.stringify({
-                _subject: subject,
-                _replyto: emailTarget,
-                "Category": "Mutual Fund SIP",
-                "Fund Name": fundName,
-                "Monthly SIP Amount": `₹${formattedSipAmt}`,
-                "SIP Due Date": dueDateStr,
-                "Alert Type": alertType,
-                "Notice": noticeMessage,
-                _template: "table",
-                _captcha: "false"
-            })
-        }).catch(() => { });
-    } catch (err) { }
+    await dispatchReminderEmail({
+        category: "Mutual Fund SIP",
+        assetName: fundName,
+        amountLabel: `₹${formattedSipAmt} (${freqLabel})`,
+        dueDate: dueDateStr,
+        alertType,
+        noticeMessage,
+        subject
+    });
 
     // Mark alert date
     mf.lastSipAlertSent = new Date().toISOString();
@@ -1480,69 +1895,363 @@ function checkSIPDueDates() {
     });
 }
 
-async function fetchNav(idx) {
-    const code = state.mutualFunds[idx].code;
-    if (!code) return alert("Please enter a valid scheme code from mfapi.in");
-    try {
-        const res = await fetch(`https://api.mfapi.in/mf/${code}`);
-        const data = await res.json();
-        if (data && data.data && data.data.length > 0) {
-            const latestNav = parseFloat(data.data[0].nav);
-            state.mutualFunds[idx].latestNav = latestNav;
-            state.mutualFunds[idx].name = data.meta.scheme_name || state.mutualFunds[idx].name;
-            renderMFRows();
-            saveAndRecalculate();
+async function fetchNav(idx, silent = false) {
+    const mf = state.mutualFunds && state.mutualFunds[idx];
+    if (!mf) return false;
+    const code = (mf.code || '').toString().trim();
+    if (!code) {
+        if (!silent) showNotificationBanner("Please enter a valid scheme code from mfapi.in", true, null, 'mf');
+        return false;
+    }
+
+    const targetUrl = `https://api.mfapi.in/mf/${code}/latest`;
+    const endpoints = [];
+    // If running on our local Node server (port 3000), use local proxy first
+    if (window.location.port === '3000') {
+        endpoints.push(`/api/mf/${code}`);
+    } else if (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') {
+        endpoints.push(`http://localhost:3000/api/mf/${code}`);
+    }
+    endpoints.push(
+        targetUrl,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
+    );
+
+    for (const url of endpoints) {
+        try {
+            const res = await fetch(url);
+            if (!res.ok) continue;
+            const data = await res.json();
+            if (data && data.data && data.data.length > 0) {
+                const latestNav = parseFloat(data.data[0].nav);
+                if (!isNaN(latestNav) && latestNav > 0) {
+                    mf.latestNav = latestNav;
+                    if (data.meta && data.meta.scheme_name) {
+                        mf.name = data.meta.scheme_name;
+                    }
+                    if (!silent) {
+                        renderMFRows();
+                        saveAndRecalculate();
+                        showNotificationBanner(`NAV updated for <strong>${mf.name}</strong>: ₹${latestNav.toFixed(2)}`, false, null, 'mf');
+                    }
+                    return true;
+                }
+            }
+        } catch (e) {
+            // Try next endpoint in fallback chain
         }
-    } catch (e) {
-        alert("Failed to fetch NAV. Please verify the scheme code.");
+    }
+
+    if (!silent) showNotificationBanner(`Failed to fetch NAV for code ${code}. Check your connection.`, true, null, 'mf');
+    return false;
+}
+
+async function fetchAllMutualFundNavs(isManual = false) {
+    if (!state.mutualFunds || state.mutualFunds.length === 0) return;
+    const icon = document.getElementById('mf-refresh-all-icon');
+    if (icon) icon.classList.add('fa-spin');
+
+    const tasks = state.mutualFunds.map((mf, idx) =>
+        (mf.code && mf.code.toString().trim()) ? fetchNav(idx, true) : Promise.resolve(false)
+    );
+    const results = await Promise.allSettled(tasks);
+    const updatedCount = results.filter(r => r.status === 'fulfilled' && r.value === true).length;
+
+    if (icon) icon.classList.remove('fa-spin');
+
+    if (updatedCount > 0) {
+        renderMFRows();
+        saveAndRecalculate();
+    }
+
+    if (isManual) {
+        if (updatedCount > 0) {
+            showNotificationBanner(`Updated live NAV for <strong>${updatedCount}</strong> Mutual Fund(s).`, false, null, 'mf');
+        } else {
+            showNotificationBanner("Could not update Mutual Fund NAVs. Verify scheme codes & internet connection.", true, null, 'mf');
+        }
     }
 }
 
-// Dynamic Stocks Management
+// Dynamic Stocks & Stock SIP Management
 function renderStockRows() {
-    const tbody = document.getElementById('stocks-table-body');
-    tbody.innerHTML = '';
+    const container = document.getElementById('stocks-table-body');
+    if (!container) return;
+    container.innerHTML = '';
     if (state.stocks.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="5" class="py-6 text-center text-[#5E7060]/70 dark:text-[#A4B5A3]/60 font-medium">
-                    <i class="fa-solid fa-arrow-trend-up text-lg mb-1 block opacity-40"></i>
-                    No stock holdings added yet. Click <span class="text-[#C8A96B] font-bold">+ Add Stock</span> above.
-                </td>
-            </tr>
+        container.innerHTML = `
+            <div class="col-span-full py-8 text-center text-[#285A48]/70 dark:text-[#B0E4CC]/60 font-medium text-xs bg-[#EDF7F2]/60 dark:bg-[#091413]/50 rounded-2xl border border-dashed border-[#B0E4CC] dark:border-[#285A48]">
+                <i class="fa-solid fa-arrow-trend-up text-lg mb-1.5 block opacity-40"></i>
+                No stock holdings added yet. Tap <span class="text-[#408A71] font-bold cursor-pointer" onclick="addStockRow()">+ Add Stock</span> above.
+            </div>
         `;
         return;
     }
     state.stocks.forEach((st, idx) => {
-        tbody.innerHTML += `
-            <tr class="hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors">
-                <td class="py-2.5 pr-2.5 min-w-[140px]">
-                    <input type="text" value="${st.name}" onchange="updateStock(${idx}, 'name', this.value)" class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#C8A96B] focus:ring-2 focus:ring-[#C8A96B]/15 rounded-xl px-3 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition uppercase">
-                </td>
-                <td class="py-2.5 px-2 w-20 min-w-[70px]">
-                    <input type="number" value="${st.qty}" onchange="updateStock(${idx}, 'qty', this.value)" class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#C8A96B] focus:ring-2 focus:ring-[#C8A96B]/15 rounded-xl px-3 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition tabular-nums">
-                </td>
-                <td class="py-2.5 px-2 w-24 min-w-[80px]">
-                    <input type="number" value="${st.price}" onchange="updateStock(${idx}, 'price', this.value)" class="bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 focus:border-[#C8A96B] focus:ring-2 focus:ring-[#C8A96B]/15 rounded-xl px-3 py-1.5 w-full text-[#1C241E] dark:text-[#F7F4ED] text-xs font-semibold focus:outline-none transition tabular-nums">
-                </td>
-                <td class="py-2.5 px-2 text-right font-extrabold text-[#967634] dark:text-[#C8A96B] tabular-nums whitespace-nowrap min-w-[85px]" id="stock-val-${idx}">₹0</td>
-                <td class="py-2.5 pl-2 text-right w-8">
-                    <button onclick="removeStock(${idx})" class="text-[#5E7060]/60 dark:text-[#A4B5A3]/60 hover:text-[#C8A96B] hover:bg-[#C8A96B]/15 p-1.5 rounded-lg transition active:scale-90" title="Delete stock">
-                        <i class="fa-solid fa-trash-can text-xs"></i>
-                    </button>
-                </td>
-            </tr>
+        const freq = st.sipFrequency || 'none';
+        const hasSip = freq !== 'none';
+        container.innerHTML += `
+            <div class="p-3.5 rounded-2xl bg-[#EDF7F2]/85 dark:bg-[#091413]/80 border border-[#B0E4CC]/80 dark:border-[#285A48]/70 hover:border-[#408A71] transition-all shadow-2xs space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex-1 min-w-0">
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Ticker / Company</label>
+                        <input type="text" value="${st.name}" onchange="updateStock(${idx}, 'name', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-2.5 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-xs font-bold focus:outline-none transition uppercase">
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Value</span>
+                        <span id="stock-val-${idx}" class="text-sm font-extrabold text-[#408A71] dark:text-[#B0E4CC] tabular-nums">₹0</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Quantity</label>
+                        <input type="number" value="${st.qty}" onchange="updateStock(${idx}, 'qty', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-2 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-xs font-bold focus:outline-none transition tabular-nums">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Buy Price</label>
+                        <input type="number" value="${st.price}" onchange="updateStock(${idx}, 'price', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-2 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-xs font-bold focus:outline-none transition tabular-nums">
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80">Prev/LTP</label>
+                            <button type="button" onclick="fetchStockPrice(${idx})"
+                                class="text-[10px] font-bold text-[#408A71] dark:text-[#B0E4CC] hover:opacity-75 cursor-pointer" title="Fetch market price">
+                                <i class="fa-solid fa-arrows-rotate text-[9px]"></i>
+                            </button>
+                        </div>
+                        <input type="number" step="any" value="${st.currentPrice !== undefined && st.currentPrice !== null ? st.currentPrice : st.price}" onchange="updateStock(${idx}, 'currentPrice', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] focus:ring-2 focus:ring-[#408A71]/15 rounded-xl px-2 py-1.5 w-full text-[#408A71] dark:text-[#B0E4CC] text-xs font-bold focus:outline-none transition tabular-nums">
+                    </div>
+                </div>
+
+                <!-- Invested & Profit Row -->
+                <div class="grid grid-cols-2 gap-2 px-2.5 py-1.5 rounded-xl bg-white/75 dark:bg-[#0F1F1C]/80 border border-[#B0E4CC]/60 dark:border-[#285A48]/60 tabular-nums">
+                    <div>
+                        <span class="block text-[9px] font-bold uppercase text-[#285A48] dark:text-[#B0E4CC]/75">Invested</span>
+                        <span id="stock-invested-${idx}" class="text-xs font-extrabold text-[#091413] dark:text-[#F2FAF6]">₹0</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="block text-[9px] font-bold uppercase text-[#285A48] dark:text-[#B0E4CC]/75">Profit / Loss</span>
+                        <span id="stock-profit-${idx}" class="text-xs font-extrabold text-[#408A71]">₹0 (0.0%)</span>
+                    </div>
+                </div>
+
+                <!-- Stock SIP Schedule -->
+                <div class="grid ${hasSip ? 'grid-cols-3' : 'grid-cols-1'} gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">Stock SIP</label>
+                        <select onchange="updateStock(${idx}, 'sipFrequency', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] rounded-xl px-2 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-[11px] font-bold focus:outline-none cursor-pointer">
+                            <option value="none" ${freq === 'none' ? 'selected' : ''}>No SIP</option>
+                            <option value="daily" ${freq === 'daily' ? 'selected' : ''}>Daily (Mkt)</option>
+                            <option value="weekly" ${freq === 'weekly' ? 'selected' : ''}>Weekly</option>
+                            <option value="monthly" ${freq === 'monthly' ? 'selected' : ''}>Monthly</option>
+                        </select>
+                    </div>
+                    ${hasSip ? `
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">SIP Amt (₹)</label>
+                        <input type="number" value="${st.sipAmount !== undefined && st.sipAmount !== null ? st.sipAmount : ''}" placeholder="0" oninput="updateStock(${idx}, 'sipAmount', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] rounded-xl px-2 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-xs font-bold focus:outline-none tabular-nums">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/80 mb-1">${freq === 'daily' ? 'Next Mkt Day' : 'Next SIP'}</label>
+                        <input type="date" value="${st.sipDate || ''}" onchange="updateStock(${idx}, 'sipDate', this.value)"
+                            class="bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] focus:border-[#408A71] rounded-xl px-1.5 py-1.5 w-full text-[#091413] dark:text-[#F2FAF6] text-[11px] font-semibold focus:outline-none cursor-pointer">
+                    </div>
+                    ` : ''}
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#B0E4CC]/60 dark:border-[#285A48]/60">
+                    <div>${hasSip ? getMFStatusBadgeHtml(st) : '<span class="text-[10px] font-semibold text-[#285A48]/60 dark:text-[#B0E4CC]/50">Direct Holding</span>'}</div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        ${hasSip ? `
+                        <button type="button" onclick="triggerStockSipEmailManual(${idx})"
+                            class="p-1.5 text-xs text-[#408A71] dark:text-[#B0E4CC] bg-[#408A71]/15 hover:bg-[#408A71]/25 rounded-lg transition active:scale-95"
+                            title="Send / Test Stock SIP alert">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                        <button type="button" onclick="advanceStockSip(${idx})"
+                            class="px-2 py-1 text-[10px] font-bold text-white bg-[#285A48] hover:bg-[#408A71] rounded-lg transition active:scale-95"
+                            title="Advance Stock SIP to next ${freq} date">
+                            ${getSIPAdvanceLabel(freq)}
+                        </button>` : ''}
+                        <button onclick="removeStock(${idx})" data-edit-only="true"
+                            class="text-[#285A48]/60 dark:text-[#B0E4CC]/60 hover:text-[#408A71] hover:bg-[#408A71]/15 p-1.5 rounded-lg transition active:scale-90"
+                            title="Delete stock">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
         `;
     });
+    applyEditModeState();
 }
+async function fetchStockPrice(idx, silent = false) {
+    const st = state.stocks && state.stocks[idx];
+    if (!st) return false;
+    const rawSym = (st.name || '').toString().trim().toUpperCase();
+    if (!rawSym) {
+        if (!silent) showNotificationBanner("Please enter a valid NSE/BSE ticker symbol (e.g. TATAGOLD, JIOFIN).", true, null, 'stocks');
+        return false;
+    }
+
+    const endpoints = [];
+    if (window.location.port === '3000') {
+        endpoints.push(`/api/stock/${encodeURIComponent(rawSym)}`);
+    } else if (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') {
+        endpoints.push(`http://localhost:3000/api/stock/${encodeURIComponent(rawSym)}`);
+    }
+
+    for (const url of endpoints) {
+        try {
+            const res = await fetch(url);
+            if (!res.ok) continue;
+            const data = await res.json();
+            const marketPrice = data && (data.previousClose || data.price);
+            if (marketPrice && marketPrice > 0) {
+                st.currentPrice = marketPrice;
+                if (!silent) {
+                    renderStockRows();
+                    saveAndRecalculate();
+                    showNotificationBanner(`Market price updated for <strong>${data.symbol || rawSym}</strong>: ₹${marketPrice.toFixed(2)}`, false, null, 'stocks');
+                }
+                return true;
+            }
+        } catch (e) { }
+    }
+
+    if (!silent) {
+        showNotificationBanner(`Could not fetch price for <strong>${rawSym}</strong>. Run via start.bat (localhost:3000) & use NSE ticker (e.g. JIOFIN).`, true, null, 'stocks');
+    }
+    return false;
+}
+
+async function fetchAllStockPrices(isManual = false) {
+    if (!state.stocks || state.stocks.length === 0) return;
+    const icon = document.getElementById('stocks-refresh-all-icon');
+    if (icon) icon.classList.add('fa-spin');
+
+    const tasks = state.stocks.map((st, idx) =>
+        (st.name && st.name.toString().trim()) ? fetchStockPrice(idx, true) : Promise.resolve(false)
+    );
+    const results = await Promise.allSettled(tasks);
+    const updatedCount = results.filter(r => r.status === 'fulfilled' && r.value === true).length;
+
+    if (icon) icon.classList.remove('fa-spin');
+
+    if (updatedCount > 0) {
+        renderStockRows();
+        saveAndRecalculate();
+    }
+
+    if (isManual) {
+        if (updatedCount > 0) {
+            showNotificationBanner(`Updated market price for <strong>${updatedCount}</strong> stock(s).`, false, null, 'stocks');
+        } else {
+            showNotificationBanner("Could not fetch stock prices. Ensure start.bat (localhost:3000) is running & use NSE ticker (e.g. JIOFIN, TATAGOLD).", true, null, 'stocks');
+        }
+    }
+}
+
 function addStockRow() {
-    state.stocks.push({ name: 'RELIANCE', qty: 0, price: 0 });
+    state.stocks.push({ name: 'RELIANCE', qty: 0, price: 0, currentPrice: 0, sipFrequency: 'none', sipAmount: 0, sipDate: '', lastSipAlertSent: null });
     renderStockRows();
     saveAndRecalculate();
 }
 function updateStock(idx, field, val) {
-    state.stocks[idx][field] = field !== 'name' ? parseFloat(val) || 0 : val;
+    if (!state.stocks[idx]) return;
+    if (field === 'sipFrequency') {
+        state.stocks[idx].sipFrequency = val;
+        if (val === 'daily' && !state.stocks[idx].sipDate) {
+            state.stocks[idx].sipDate = getNextMarketDayStr();
+        }
+        renderStockRows();
+        saveAndRecalculate();
+        return;
+    }
+    if (field === 'sipDate') {
+        state.stocks[idx].sipDate = val;
+        renderStockRows();
+        saveAndRecalculate();
+        return;
+    }
+    state.stocks[idx][field] = (field !== 'name') ? (parseFloat(val) || 0) : val;
     saveAndRecalculate();
+}
+function advanceStockSip(idx) {
+    if (!state.stocks || !state.stocks[idx]) return;
+    const st = state.stocks[idx];
+    st.sipDate = advanceSIPDateByFrequency(st.sipDate, st.sipFrequency || 'monthly');
+    st.lastSipAlertSent = null;
+    localStorage.setItem('family_wealth_state', JSON.stringify(state));
+    renderStockRows();
+    saveAndRecalculate();
+}
+function triggerStockSipEmailManual(idx) {
+    if (!state.stocks || !state.stocks[idx]) return;
+    sendStockSIPDueEmail(state.stocks[idx], true);
+}
+async function sendStockSIPDueEmail(st, isManual = false) {
+    const emailTarget = (window.APP_SETTINGS && window.APP_SETTINGS.alertEmail)
+        ? window.APP_SETTINGS.alertEmail
+        : "midhunmoorthiyedam@gmail.com";
+
+    const stockName = st.name || "Equity Stock";
+    const freq = st.sipFrequency || 'monthly';
+    const freqLabel = freq === 'daily' ? 'Daily (Market Day)' : (freq === 'weekly' ? 'Weekly' : 'Monthly');
+    const sipAmt = parseFloat(st.sipAmount) || 0;
+    const formattedSipAmt = sipAmt.toLocaleString('en-IN');
+    const dueDateStr = st.sipDate || "Due Date Reached";
+    const alertType = isManual ? `On-Demand Manual Stock SIP (${freqLabel})` : `Automated ${freqLabel} Stock SIP Due`;
+    const subject = `[MI-AS Wealth] Equity Stock SIP Alert: ${stockName} - ₹${formattedSipAmt}`;
+    const noticeMessage = `Your ${freqLabel} Equity Stock SIP of ₹${formattedSipAmt} for ${stockName} is due on ${dueDateStr}.`;
+
+    await dispatchReminderEmail({
+        category: "Equity Stock SIP",
+        assetName: stockName,
+        amountLabel: `₹${formattedSipAmt} (${freqLabel})`,
+        dueDate: dueDateStr,
+        alertType,
+        noticeMessage,
+        subject
+    });
+
+    st.lastSipAlertSent = new Date().toISOString();
+    localStorage.setItem('family_wealth_state', JSON.stringify(state));
+    renderStockRows();
+
+    const mailtoBody = `Dear Midhun,\n\nYour Equity Stock SIP details:\n- Stock: ${stockName}\n- Frequency: ${freqLabel}\n- SIP Amount: ₹${formattedSipAmt}\n- Due Date: ${dueDateStr}\n\nGenerated by MI-AS Wealth.`;
+    const mailtoUrl = `mailto:${emailTarget}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailtoBody)}`;
+
+    showNotificationBanner(
+        `Stock SIP alert sent for <strong>${stockName}</strong> (₹${formattedSipAmt}, ${freqLabel}) to <strong>${emailTarget}</strong>.`,
+        false,
+        mailtoUrl,
+        'stocks'
+    );
+}
+function checkStockSIPDueDates() {
+    if (!state.stocks || state.stocks.length === 0) return;
+    const today = new Date().toISOString().split('T')[0];
+
+    state.stocks.forEach((st) => {
+        const freq = st.sipFrequency || 'none';
+        if (freq === 'none' || (parseFloat(st.sipAmount) || 0) <= 0) return;
+        const isDailyDue = freq === 'daily' && isMarketWorkingDay(new Date());
+        const isDateDue = st.sipDate && st.sipDate <= today;
+        if (isDailyDue || isDateDue) {
+            const lastSentDay = st.lastSipAlertSent ? st.lastSipAlertSent.split('T')[0] : null;
+            if (lastSentDay !== today) {
+                sendStockSIPDueEmail(st, false);
+            }
+        }
+    });
 }
 function removeStock(idx) {
     state.stocks.splice(idx, 1);
@@ -1550,21 +2259,21 @@ function removeStock(idx) {
     saveAndRecalculate();
 }
 
-// Chart.js Visualization matching [#C7D3C0, #8FA28A, #C8A96B]
+// Chart.js Visualization matching [#B0E4CC, #408A71, #285A48]
 function updateChart(safe, invest, gold) {
     const ctx = document.getElementById('assetChart').getContext('2d');
     if (chartInstance) chartInstance.destroy();
 
     const isDark = document.documentElement.classList.contains('dark');
-    const chartBorderColor = isDark ? '#1A201B' : '#FCFAF6';
+    const chartBorderColor = isDark ? '#0F1F1C' : '#FFFFFF';
 
     chartInstance = new Chart(ctx, {
         type: 'doughnut',
         data: {
-            labels: ['Safe Assets (Bank/FD/RD/LIC)', 'Investments (MF/Stocks)', 'Gold Holdings'],
+            labels: ['Safe Assets (Bank/FD/RD)', 'Investments (MF/Stocks)', 'Gold Holdings'],
             datasets: [{
                 data: [safe, invest, gold],
-                backgroundColor: ['#C7D3C0', '#8FA28A', '#C8A96B'],
+                backgroundColor: ['#B0E4CC', '#408A71', '#285A48'],
                 borderColor: chartBorderColor,
                 borderWidth: 4,
                 hoverOffset: 6
@@ -1576,13 +2285,13 @@ function updateChart(safe, invest, gold) {
             cutout: '72%',
             plugins: {
                 legend: {
-                    display: false // The rich breakdown list beside the chart serves as the ultimate interactive legend
+                    display: false
                 },
                 tooltip: {
-                    backgroundColor: isDark ? 'rgba(26, 32, 27, 0.95)' : 'rgba(252, 250, 246, 0.95)',
-                    titleColor: isDark ? '#F7F4ED' : '#1C241E',
-                    bodyColor: isDark ? '#C7D3C0' : '#5E7060',
-                    borderColor: isDark ? 'rgba(143,162,138,0.3)' : 'rgba(199,211,192,0.8)',
+                    backgroundColor: isDark ? 'rgba(9, 20, 19, 0.96)' : 'rgba(255, 255, 255, 0.96)',
+                    titleColor: isDark ? '#F2FAF6' : '#091413',
+                    bodyColor: isDark ? '#B0E4CC' : '#285A48',
+                    borderColor: isDark ? 'rgba(64, 138, 113, 0.5)' : 'rgba(176, 228, 204, 0.9)',
                     borderWidth: 1,
                     padding: 10,
                     boxPadding: 4,
@@ -1609,8 +2318,12 @@ window.addEventListener('resize', () => {
     }, 250);
 });
 
-function refreshData() {
-    location.reload();
+async function refreshData() {
+    await Promise.all([
+        fetchLiveMarketData(true),
+        fetchAllMutualFundNavs(true),
+        fetchAllStockPrices(true)
+    ]);
 }
 
 // -------------------------------------------------------------
@@ -1681,13 +2394,13 @@ async function pullFromSupabaseCloud() {
             localStorage.setItem('family_wealth_state', JSON.stringify(state));
             initDashboard();
             updateDiskSyncBadge("Cloud Data Synced", true);
-            showNotificationBanner("☁️ Successfully pulled latest portfolio data from Supabase Cloud!", false, null, 'fd');
+            showNotificationBanner("☁️ Successfully pulled latest portfolio data from Supabase Cloud!", false, null, 'cloud');
         } else {
-            showNotificationBanner("ℹ️ Cloud has no saved data yet. Use 'Push to Cloud' to upload your current portfolio.", false, null, 'fd');
+            showNotificationBanner("ℹ️ Cloud has no saved data yet. Use 'Push to Cloud' to upload your current portfolio.", false, null, 'cloud');
         }
     } catch (err) {
         console.error("Supabase pull error:", err);
-        showNotificationBanner(`⚠️ Cloud pull failed: ${err.message || 'Check connection'}`, true, null, 'fd');
+        showNotificationBanner(`⚠️ Cloud pull failed: ${err.message || 'Check connection'}`, true, null, 'cloud');
     } finally {
         if (headerBtn) headerBtn.innerHTML = `<i class="fa-solid fa-arrows-rotate text-xs"></i> <span>Sync Data</span>`;
     }
@@ -1712,10 +2425,10 @@ async function pushToSupabaseCloud() {
         if (error) throw error;
 
         updateDiskSyncBadge("Saved to Supabase Cloud", true);
-        showNotificationBanner("☁️ Current portfolio successfully saved to Supabase Cloud!", false, null, 'fd');
+        showNotificationBanner("☁️ Current portfolio successfully saved to Supabase Cloud!", false, null, 'cloud');
     } catch (err) {
         console.error("Supabase push error:", err);
-        showNotificationBanner(`⚠️ Cloud save failed: ${err.message || 'Check connection'}`, true, null, 'fd');
+        showNotificationBanner(`⚠️ Cloud save failed: ${err.message || 'Check connection'}`, true, null, 'cloud');
     } finally {
         if (headerBtn) headerBtn.innerHTML = `<i class="fa-solid fa-arrows-rotate text-xs"></i> <span>Sync Data</span>`;
     }
@@ -1748,21 +2461,21 @@ async function syncCloudData() {
             // Upload current local data to cloud
             await client.from('portfolio').upsert({ id: 1, data: state, updated_at: new Date().toISOString() });
             updateDiskSyncBadge("Uploaded to Cloud", true);
-            showNotificationBanner("☁️ Your current portfolio has been uploaded to Supabase Cloud!", false, null, 'fd');
+            showNotificationBanner("☁️ Your current portfolio has been uploaded to Supabase Cloud!", false, null, 'cloud');
         } else if (cloudHasData) {
             // Pull from cloud
             state = data.data;
             localStorage.setItem('family_wealth_state', JSON.stringify(state));
             initDashboard();
             updateDiskSyncBadge("Cloud Data Synced", true);
-            showNotificationBanner("☁️ Pulled latest portfolio data from Supabase Cloud!", false, null, 'fd');
+            showNotificationBanner("☁️ Pulled latest portfolio data from Supabase Cloud!", false, null, 'cloud');
         } else {
             updateDiskSyncBadge("Cloud Connected", true);
-            showNotificationBanner("☁️ Cloud database connected and ready.", false, null, 'fd');
+            showNotificationBanner("☁️ Cloud database connected and ready.", false, null, 'cloud');
         }
     } catch (err) {
         console.error("Supabase sync error:", err);
-        showNotificationBanner(`⚠️ Cloud sync error: ${err.message || 'Check connection'}`, true, null, 'fd');
+        showNotificationBanner(`⚠️ Cloud sync error: ${err.message || 'Check connection'}`, true, null, 'cloud');
     } finally {
         if (headerBtn) headerBtn.innerHTML = `<i class="fa-solid fa-arrows-rotate text-xs"></i> <span>Sync Data</span>`;
     }
@@ -1823,7 +2536,7 @@ async function syncWithDiskFile() {
             await writable.write(JSON.stringify(state, null, 2));
             await writable.close();
             updateDiskSyncBadge(`Linked: ${diskFileHandle.name}`, true);
-            showNotificationBanner(`📁 Direct disk sync active with <strong>${diskFileHandle.name}</strong>!`, false, null, 'fd');
+            showNotificationBanner(`📁 Direct disk sync active with <strong>${diskFileHandle.name}</strong>!`, false, null, 'backup');
             return;
         } catch (err) {
             if (err.name !== 'AbortError') {
@@ -1875,7 +2588,7 @@ function importDataFromFile(event) {
                 localStorage.setItem('family_wealth_state', JSON.stringify(state));
                 initDashboard();
                 autoSaveToDisk();
-                showNotificationBanner(`📂 Portfolio successfully restored from <strong>${file.name}</strong>!`, false, null, 'fd');
+                showNotificationBanner(`📂 Portfolio successfully restored from <strong>${file.name}</strong>!`, false, null, 'backup');
             } else {
                 alert("The selected file is not a valid portfolio JSON file.");
             }
@@ -1893,5 +2606,5 @@ function exportData() {
     dlAnchorElem.setAttribute("href", dataStr);
     dlAnchorElem.setAttribute("download", "portfolio_data.json");
     dlAnchorElem.click();
-    showNotificationBanner("💾 Downloaded latest <strong>portfolio_data.json</strong> backup to your computer!", false, null, 'fd');
+    showNotificationBanner("💾 Downloaded latest <strong>portfolio_data.json</strong> backup to your computer!", false, null, 'backup');
 }

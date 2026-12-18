@@ -1,6 +1,4 @@
 {
-  "goldGrams": 0,
-  "savings": 0,
   "fd": 50000,
   "fds": [
     {
@@ -13,81 +11,139 @@
   "lic": [
     {
       "name": "Lic Murali",
-      "policyNo": "317578046",
+      "dueDate": "2027-01-07",
       "premium": 2895,
+      "policyNo": "317578046",
+      "frequency": "monthly",
+      "totalPaid": 64600,
       "sumAssured": 500000,
-      "dueDate": "2040-02-07",
       "lastAlertSent": "2026-10-24T16:44:41.596Z"
     },
     {
       "name": "Lic Devi",
+      "dueDate": "2027-01-31",
+      "premium": 5269,
       "policyNo": "317235295",
-      "premium": 5194,
+      "frequency": "quarterly",
+      "totalPaid": 64054,
       "sumAssured": 300000,
-      "dueDate": "2036-08-08",
       "lastAlertSent": "2026-10-24T16:46:44.349Z"
     }
   ],
-  "mutualFunds": [
-    {
-      "name": "HDFC Large & Mid Cap Fund - Direct Plan - Growth Option",
-      "units": 69.423,
-      "latestNav": 337.311,
-      "code": "130498",
-      "sipAmount": 5000,
-      "sipDate": "2026-11-10",
-      "lastSipAlertSent": "2026-10-24T16:29:48.921Z"
-    },
-    {
-      "name": "Nippon India Small Cap Fund - Direct Plan - Growth Option",
-      "units": 7.207,
-      "latestNav": 189.2104,
-      "code": "118778",
-      "sipAmount": 500,
-      "sipDate": "2026-11-06",
-      "lastSipAlertSent": "2026-10-24T16:31:46.146Z"
-    },
-    {
-      "name": "Axis Midcap Fund - Direct Plan - Growth Option",
-      "units": 21.125,
-      "latestNav": 131.67,
-      "code": "120505",
-      "sipAmount": 1000,
-      "sipDate": "2026-11-03",
-      "lastSipAlertSent": "2026-10-24T16:33:04.722Z"
-    },
-    {
-      "name": "HDFC Flexi Cap Fund - Direct Plan - Growth Option",
-      "units": 0.682,
-      "latestNav": 2121.91,
-      "code": "118955",
-      "sipAmount": 50,
-      "sipDate": "2026-10-26",
-      "lastSipAlertSent": "2026-10-24T16:34:32.605Z"
-    }
-  ],
-  "stocks": [],
   "rds": [
     {
       "bank": "Green Power RD",
-      "monthlyAmount": 1000,
-      "balance": 12000,
-      "dueDate": "2026-11-02",
-      "lastAlertSent": "2026-10-24T17:01:35.844Z"
+      "balance": 14000,
+      "dueDate": "2026-12-31",
+      "lastAlertSent": null,
+      "monthlyAmount": 1000
     },
     {
       "bank": "RD PO Nikhilesh",
-      "monthlyAmount": 500,
-      "balance": 7500,
-      "dueDate": "2026-11-03",
-      "lastAlertSent": "2026-10-24T17:03:33.422Z"
+      "balance": 8500,
+      "dueDate": "2027-01-01",
+      "lastAlertSent": null,
+      "monthlyAmount": 500
     },
     {
       "bank": "RD Vasantha",
-      "monthlyAmount": 500,
-      "balance": 4000,
-      "dueDate": "2026-11-02",
-      "lastAlertSent": "2026-10-24T17:04:19.493Z"
+      "balance": 5000,
+      "dueDate": "2026-12-31",
+      "lastAlertSent": null,
+      "monthlyAmount": 500
+    }
+  ],
+  "stocks": [
+    {
+      "qty": 12,
+      "name": "JPL",
+      "price": 1119,
+      "sipDate": "",
+      "sipAmount": 0,
+      "currentPrice": 1364.7,
+      "sipFrequency": "none",
+      "lastSipAlertSent": null
+    },
+    {
+      "qty": 40,
+      "name": "TATAGOLD",
+      "price": 12.1,
+      "sipDate": "2026-12-25",
+      "sipAmount": 250,
+      "currentPrice": 12.07,
+      "sipFrequency": "weekly",
+      "lastSipAlertSent": null
+    }
+  ],
+  "savings": 0,
+  "goldGrams": 0,
+  "goldPurity": "22K",
+  "mutualFunds": [
+    {
+      "code": "130498",
+      "name": "HDFC Large & Mid Cap Fund - Direct Plan - Growth Option",
+      "units": 96.087,
+      "sipDate": "2027-01-11",
+      "latestNav": 379.002,
+      "sipAmount": 5000,
+      "sipFrequency": "monthly",
+      "investedAmount": 34998,
+      "lastSipAlertSent": "2026-12-18T04:46:02.377Z"
+    },
+    {
+      "code": "118778",
+      "name": "Nippon India Small Cap Fund - Direct Plan - Growth Option",
+      "units": 12.137,
+      "sipDate": "2027-01-06",
+      "latestNav": 206.4556,
+      "sipAmount": 500,
+      "sipFrequency": "monthly",
+      "investedAmount": 2500,
+      "lastSipAlertSent": "2026-12-18T04:46:02.379Z"
+    },
+    {
+      "code": "120505",
+      "name": "Axis Midcap Fund - Direct Plan - Growth Option",
+      "units": 35.058,
+      "sipDate": "2027-01-04",
+      "latestNav": 149.81,
+      "sipAmount": 1000,
+      "sipFrequency": "monthly",
+      "investedAmount": 5000,
+      "lastSipAlertSent": "2026-12-18T04:46:02.380Z"
+    },
+    {
+      "code": "101762",
+      "name": "HDFC Flexi Cap Fund - Regular Plan - Growth Option",
+      "units": 1.521,
+      "sipDate": "2026-12-28",
+      "latestNav": 2234.806,
+      "sipAmount": 50,
+      "sipFrequency": "daily",
+      "investedAmount": 3150,
+      "lastSipAlertSent": "2026-12-18T04:46:02.381Z"
+    },
+    {
+      "code": "122639",
+      "name": "Parag Parikh Flexi Cap Fund - Direct Plan - Growth",
+      "units": 224.013,
+      "sipDate": "",
+      "latestNav": 96.4442,
+      "sipAmount": 0,
+      "sipFrequency": "none",
+      "investedAmount": 19999,
+      "lastSipAlertSent": null
+    },
+    {
+      "code": "147946",
+      "name": "BANDHAN Small Cap Fund - Direct Plan - Growth",
+      "units": 555.404,
+      "sipDate": "",
+      "latestNav": 56.701,
+      "sipAmount": 0,
+      "sipFrequency": "none",
+      "investedAmount": 29999,
+      "lastSipAlertSent": null
     }
   ]
 }

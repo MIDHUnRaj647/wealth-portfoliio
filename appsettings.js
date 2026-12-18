@@ -29,6 +29,17 @@ const APP_SETTINGS = {
     alertEmail: "midhunmoorthiyedam@gmail.com",
 
     /**
+     * EmailJS Configuration (Option 1: Custom Branded HTML Email Templates)
+     * Sign up at https://www.emailjs.com/ and paste your Public Key, Service ID, and Template ID.
+     * Use emailjs_template.html in this folder as your EmailJS template HTML.
+     */
+    emailjs: {
+        publicKey: "",
+        serviceId: "service_aweka5q",
+        templateId: "template_a25o9pl"
+    },
+
+    /**
      * Baseline fallback gold price in ₹ per gram (approximate live market rate).
      */
     defaultGoldRate: 14438,

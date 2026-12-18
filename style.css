@@ -1,22 +1,39 @@
 /**
  * MI-AS Wealth - Custom Stylesheet
+ * Palette: #091413 (Obsidian), #285A48 (Deep Emerald), #408A71 (Jade), #B0E4CC (Mint)
  */
 
 html,
 body {
     overflow-x: hidden;
     width: 100%;
+    height: 100%;
 }
 
 body {
     font-family: 'Open Sans', sans-serif;
-    background-color: #F7F4ED;
-    color: #1C241E;
+    background-color: #F4FAF7;
+    color: #091413;
+    background-image: linear-gradient(rgba(244, 250, 247, 0.86), rgba(244, 250, 247, 0.90)), url('bg-wallpaper.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
 }
 
 .dark body {
-    background-color: #131714;
-    color: #F7F4ED;
+    background-color: #091413;
+    color: #F2FAF6;
+    background-image: linear-gradient(rgba(9, 20, 19, 0.62), rgba(9, 20, 19, 0.72)), url('bg-wallpaper.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}
+
+.auth-wallpaper {
+    background-color: #091413;
+    background-image: linear-gradient(rgba(9, 20, 19, 0.45), rgba(9, 20, 19, 0.62)), url('bg-wallpaper.jpg');
+    background-size: cover;
+    background-position: center;
 }
 
 /* Custom scrollbar matching palette */
@@ -26,23 +43,31 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-    background: #F7F4ED;
-}
-
-.dark ::-webkit-scrollbar-track {
-    background: #131714;
+    background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #C7D3C0;
+    background: #B0E4CC;
     border-radius: 4px;
 }
 
-::-webkit-scrollbar-thumb:hover {
-    background: #8FA28A;
+.dark ::-webkit-scrollbar-thumb {
+    background: rgba(64, 138, 113, 0.45);
 }
 
-/* Hide native number input spinners for clean custom UI */
+::-webkit-scrollbar-thumb:hover {
+    background: #408A71;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* Hide native number input spinners */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
     -webkit-appearance: none;
@@ -57,6 +82,249 @@ input[type="number"] {
 /* Tabular numbers for clean financial alignment */
 .tabular-nums {
     font-variant-numeric: tabular-nums;
+}
+
+/* Desktop & Tablet Tab Pills */
+.nav-tab-desktop {
+    color: #285A48;
+}
+.dark .nav-tab-desktop {
+    color: #B0E4CC;
+}
+.nav-tab-desktop:hover:not(.active-tab-pill) {
+    background-color: rgba(64, 138, 113, 0.14);
+    color: #091413;
+}
+.dark .nav-tab-desktop:hover:not(.active-tab-pill) {
+    color: #F2FAF6;
+}
+.active-tab-pill {
+    background-color: #408A71;
+    color: #FFFFFF !important;
+    box-shadow: 0 2px 8px rgba(64, 138, 113, 0.35);
+}
+
+/* Mobile Floating Glass Dock Tabs */
+.nav-tab-mobile {
+    color: #285A48;
+    opacity: 0.72;
+    outline: none !important;
+    -webkit-tap-highlight-color: transparent;
+}
+.dark .nav-tab-mobile {
+    color: #B0E4CC;
+    opacity: 0.65;
+}
+.nav-tab-mobile:focus,
+.nav-tab-mobile:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+}
+.active-tab-mobile {
+    opacity: 1 !important;
+    color: #FFFFFF !important;
+    background: linear-gradient(135deg, #285A48, #408A71);
+    box-shadow: 0 4px 14px rgba(64, 138, 113, 0.35);
+}
+.dark .active-tab-mobile {
+    color: #F2FAF6 !important;
+    background: linear-gradient(135deg, rgba(40, 90, 72, 0.95), rgba(64, 138, 113, 0.9));
+    box-shadow: 0 4px 16px rgba(64, 138, 113, 0.32), inset 0 1px 0 rgba(176, 228, 204, 0.25);
+}
+.active-tab-mobile i {
+    transform: translateY(-1px) scale(1.08);
+}
+
+/* Sub-Tab Pills (Safe Assets & Investments) */
+.subtab-btn {
+    color: #285A48;
+}
+.dark .subtab-btn {
+    color: #B0E4CC;
+}
+.subtab-btn:hover:not(.active-subtab-pill) {
+    background-color: rgba(64, 138, 113, 0.12);
+}
+.active-subtab-pill {
+    background-color: #091413;
+    color: #B0E4CC !important;
+    box-shadow: 0 2px 8px rgba(9, 20, 19, 0.2);
+}
+.dark .active-subtab-pill {
+    background-color: #408A71;
+    color: #FFFFFF !important;
+    box-shadow: 0 2px 10px rgba(64, 138, 113, 0.3);
+}
+
+/* Smooth Tab Transition */
+.tab-panel:not(.hidden) {
+    animation: tabFadeIn 0.2s ease-out;
+}
+@keyframes tabFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Floating Toaster Animations */
+.toast-item {
+    animation: toastSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.toast-item.toast-closing {
+    animation: toastSlideOut 0.22s ease-in forwards;
+}
+@keyframes toastSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+@keyframes toastSlideOut {
+    from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.97);
+    }
+}
+@keyframes toastProgress {
+    from {
+        width: 100%;
+    }
+    to {
+        width: 0%;
+    }
+}
+.toast-progress-bar {
+    animation: toastProgress var(--toast-duration, 5000ms) linear forwards;
+}
+.toast-item:hover .toast-progress-bar {
+    animation-play-state: paused;
+}
+
+/* Animated Lock Screen */
+.auth-grid-bg {
+    background-image:
+        linear-gradient(to right, rgba(64, 138, 113, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(64, 138, 113, 0.12) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(circle at center, black 25%, transparent 78%);
+    -webkit-mask-image: radial-gradient(circle at center, black 25%, transparent 78%);
+}
+
+@keyframes authOrbDrift1 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(45px, 35px) scale(1.12); }
+}
+@keyframes authOrbDrift2 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-45px, -30px) scale(1.1); }
+}
+.auth-orb-1 {
+    animation: authOrbDrift1 11s ease-in-out infinite;
+}
+.auth-orb-2 {
+    animation: authOrbDrift2 13s ease-in-out infinite;
+}
+
+@keyframes authCardEnter {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+.auth-card-enter {
+    animation: authCardEnter 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@property --auth-angle {
+    syntax: '<angle>';
+    initial-value: 0deg;
+    inherits: false;
+}
+@keyframes authRotateBorder {
+    to { --auth-angle: 360deg; }
+}
+.auth-conic-border {
+    background: conic-gradient(from var(--auth-angle), #285A48, #408A71, #B0E4CC, #285A48);
+    animation: authRotateBorder 6s linear infinite;
+}
+
+@keyframes authFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-5px); }
+}
+.auth-float {
+    animation: authFloat 4s ease-in-out infinite;
+}
+
+@keyframes authRadarRing {
+    0% { transform: scale(1); opacity: 0.7; }
+    100% { transform: scale(1.55); opacity: 0; }
+}
+.auth-radar-ring {
+    animation: authRadarRing 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes authDrawLogo {
+    from { stroke-dashoffset: 180; }
+    to { stroke-dashoffset: 0; }
+}
+.auth-logo-path {
+    stroke-dasharray: 180;
+    stroke-dashoffset: 180;
+    animation: authDrawLogo 1.1s ease-out 0.15s forwards;
+}
+
+@keyframes authDotPop {
+    0% { transform: scale(0); opacity: 0; }
+    70% { transform: scale(1.3); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+.auth-logo-dot {
+    transform-origin: 50px 25px;
+    animation: authDotPop 0.5s ease-out 0.9s both;
+}
+
+.auth-btn-shimmer::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(176, 228, 204, 0.28), transparent);
+    animation: authShimmer 3.2s infinite;
+}
+@keyframes authShimmer {
+    0% { left: -100%; }
+    50%, 100% { left: 140%; }
+}
+
+@keyframes authShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+}
+.auth-shake {
+    animation: authShake 0.4s ease-in-out;
 }
 
 /* Prevent input zoom on iOS Safari */

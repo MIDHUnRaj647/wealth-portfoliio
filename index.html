@@ -3,16 +3,18 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
     <title>MI-AS Wealth</title>
-    <!-- Favicon: MI-AS Wealth Monogram Crest -->
+    <!-- Minimalist Geometric Favicon -->
     <link rel="icon" type="image/svg+xml"
-        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%231A201B'/><rect x='3' y='3' width='94' height='94' rx='21' stroke='%23C8A96B' stroke-width='3' fill='none'/><path d='M22 74 L22 38 L38 56 L50 42 L62 56 L78 38 L78 74' stroke='%23C7D3C0' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/><path d='M50 20 L70 66 M30 66 L50 20' stroke='%23C8A96B' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/><path d='M37 52 L63 52' stroke='%23C8A96B' stroke-width='4' stroke-linecap='round'/><polygon points='50,11 54,17 50,23 46,17' fill='%23C8A96B'/></svg>">
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23091413'/><path d='M24 68 V34 L50 56 L76 34 V68' stroke='%23B0E4CC' stroke-width='8' stroke-linecap='round' stroke-linejoin='round' fill='none'/><circle cx='50' cy='25' r='5' fill='%23408A71'/></svg>">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Application Settings & Vault Passphrase Config -->
     <script src="appsettings.js"></script>
     <script src="portfolio_data.js"></script>
+    <!-- EmailJS Browser SDK for Custom HTML Email Templates -->
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <!-- Supabase Client for Realtime Multi-Device Cloud Sync -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -28,12 +30,10 @@
             theme: {
                 extend: {
                     colors: {
-                        sage: '#8FA28A',
-                        celadon: '#C7D3C0',
-                        linen: '#F7F4ED',
-                        gold: '#C8A96B',
-                        forest: '#131714',
-                        forestcard: '#1A201B',
+                        obsidian: '#091413',
+                        emeralddeep: '#285A48',
+                        jade: '#408A71',
+                        mint: '#B0E4CC',
                     },
                     fontFamily: {
                         sans: ['"Open Sans"', 'sans-serif'],
@@ -47,525 +47,984 @@
 </head>
 
 <body
-    class="bg-[#F7F4ED] dark:bg-[#131714] text-[#1C241E] dark:text-[#F7F4ED] min-h-screen selection:bg-[#8FA28A] selection:text-white transition-colors duration-300 flex flex-col relative antialiased">
+    class="bg-[#F4FAF7] dark:bg-[#091413] text-[#091413] dark:text-[#F2FAF6] h-[100dvh] overflow-hidden selection:bg-[#408A71] selection:text-white transition-colors duration-300 flex flex-col relative antialiased">
 
-    <!-- AMBIENT ORGANIC LUXURY GLOW BACKDROPS -->
+    <!-- AMBIENT EMERALD & MINT GLOW BACKDROPS -->
     <div
-        class="fixed top-[-10%] left-[-5%] w-[40rem] h-[40rem] bg-gradient-to-br from-[#8FA28A]/12 via-[#C7D3C0]/10 to-transparent rounded-full blur-3xl pointer-events-none -z-10 animate-pulse duration-[8000ms]">
+        class="fixed top-[-10%] left-[-5%] w-[40rem] h-[40rem] bg-gradient-to-br from-[#408A71]/15 via-[#B0E4CC]/15 to-transparent rounded-full blur-3xl pointer-events-none -z-10 animate-pulse duration-[8000ms]">
     </div>
     <div
-        class="fixed top-[30%] right-[-10%] w-[45rem] h-[45rem] bg-gradient-to-bl from-[#C8A96B]/12 via-[#8FA28A]/8 to-transparent rounded-full blur-3xl pointer-events-none -z-10">
+        class="fixed top-[30%] right-[-10%] w-[45rem] h-[45rem] bg-gradient-to-bl from-[#285A48]/15 via-[#408A71]/10 to-transparent rounded-full blur-3xl pointer-events-none -z-10">
     </div>
     <div
-        class="fixed bottom-[-10%] left-[20%] w-[35rem] h-[35rem] bg-gradient-to-tr from-[#C7D3C0]/12 via-[#C8A96B]/8 to-transparent rounded-full blur-3xl pointer-events-none -z-10">
+        class="fixed bottom-[-10%] left-[20%] w-[35rem] h-[35rem] bg-gradient-to-tr from-[#B0E4CC]/15 via-[#408A71]/8 to-transparent rounded-full blur-3xl pointer-events-none -z-10">
     </div>
 
-    <!-- PASSWORD LOCK SCREEN -->
+    <!-- FLOATING TOASTER NOTIFICATION STACK -->
+    <div id="toast-container" aria-live="polite"
+        class="fixed top-3 inset-x-3 sm:left-auto sm:top-16 sm:right-5 z-[60] flex flex-col gap-2.5 pointer-events-none sm:w-[380px] max-w-full">
+    </div>
+
+    <!-- ANIMATED PASSWORD LOCK SCREEN -->
     <div id="auth-screen"
-        class="fixed inset-0 bg-[#1C241E]/70 dark:bg-[#0A0D0B]/85 backdrop-blur-xl flex items-center justify-center z-50 p-4 sm:p-6 overflow-y-auto">
-        <div class="relative max-w-md w-full my-auto transition-all">
-            <!-- Glowing ambient halo behind modal -->
+        class="auth-wallpaper fixed inset-0 flex items-center justify-center z-50 p-4 sm:p-6 overflow-hidden">
+        <!-- Animated Grid & Drifting Aurora Orbs -->
+        <div class="auth-grid-bg absolute inset-0 pointer-events-none opacity-30"></div>
+        <div
+            class="auth-orb-1 absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#408A71]/25 blur-3xl pointer-events-none">
+        </div>
+        <div
+            class="auth-orb-2 absolute -bottom-24 -right-24 w-[28rem] h-[28rem] rounded-full bg-[#B0E4CC]/15 blur-3xl pointer-events-none">
+        </div>
+
+        <div id="auth-card" class="auth-card-enter relative max-w-md w-full my-auto">
+            <!-- Rotating Conic Gradient Halo -->
             <div
-                class="absolute -inset-1 bg-gradient-to-r from-[#8FA28A] via-[#C8A96B] to-[#C7D3C0] rounded-3xl blur-xl opacity-30 dark:opacity-40 animate-pulse duration-[6000ms]">
+                class="auth-conic-border absolute -inset-[1.5px] rounded-3xl opacity-75 blur-[1px] pointer-events-none">
+            </div>
+            <div
+                class="absolute -inset-3 bg-gradient-to-r from-[#285A48]/30 via-[#408A71]/25 to-[#B0E4CC]/25 rounded-3xl blur-2xl opacity-50 pointer-events-none animate-pulse">
             </div>
 
             <div
-                class="relative bg-[#FCFAF6]/95 dark:bg-[#1A201B]/95 backdrop-blur-2xl border border-white/80 dark:border-[#8FA28A]/20 p-7 sm:p-9 rounded-2xl shadow-2xl shadow-black/10">
-                <div class="text-center mb-7">
-                    <div class="relative inline-flex items-center justify-center mb-4">
+                class="relative bg-[#0F1F1C]/90 backdrop-blur-2xl border border-[#285A48]/80 p-7 sm:p-9 rounded-3xl shadow-2xl shadow-black/50">
+                <div class="flex flex-col items-center text-center mb-7">
+                    <!-- Floating Animated Crest Logo -->
+                    <div class="auth-float relative inline-flex items-center justify-center mb-4">
+                        <span
+                            class="auth-radar-ring absolute inset-0 rounded-2xl border border-[#408A71]/60 pointer-events-none"></span>
                         <div
-                            class="absolute -inset-1 rounded-2xl bg-gradient-to-r from-[#8FA28A]/30 to-[#C8A96B]/30 blur-md">
-                        </div>
-                        <div
-                            class="relative w-16 h-16 rounded-2xl overflow-hidden shadow-xl border border-[#C8A96B]/50 flex items-center justify-center bg-[#1A201B]">
+                            class="relative w-16 h-16 rounded-2xl overflow-hidden shadow-xl shadow-[#408A71]/20 border border-[#408A71]/50 flex items-center justify-center bg-[#091413]">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="w-full h-full p-1.5">
-                                <rect width="100" height="100" rx="22" fill="#1A201B" />
-                                <rect x="3" y="3" width="94" height="94" rx="20" stroke="#C8A96B" stroke-width="2.5"
-                                    fill="none" opacity="0.9" />
-                                <path d="M22 74 L22 38 L38 56 L50 42 L62 56 L78 38 L78 74" stroke="#C7D3C0"
-                                    stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-                                <path d="M50 20 L70 66 M30 66 L50 20" stroke="#C8A96B" stroke-width="4.5"
-                                    stroke-linecap="round" stroke-linejoin="round" fill="none" />
-                                <path d="M37 52 L63 52" stroke="#C8A96B" stroke-width="3.5" stroke-linecap="round" />
-                                <polygon points="50,11 54,17 50,23 46,17" fill="#C8A96B" />
+                                <rect width="100" height="100" rx="24" fill="#091413" />
+                                <path class="auth-logo-path" d="M24 68 V34 L50 56 L76 34 V68" stroke="#B0E4CC"
+                                    stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                                <circle class="auth-logo-dot" cx="50" cy="25" r="5" fill="#408A71" />
                             </svg>
                         </div>
                     </div>
-                    <h2 class="text-2xl font-extrabold text-[#1C241E] dark:text-[#F7F4ED] tracking-tight">MI-AS Wealth
-                    </h2>
-                    <p class="text-xs sm:text-sm text-[#5E7060] dark:text-[#A4B5A3] mt-1.5 font-medium">Private Vault •
-                        Enter passphrase to access live portfolio</p>
+
+                    <div
+                        class="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-[#285A48]/50 border border-[#408A71]/40 text-[10px] font-bold tracking-widest uppercase text-[#B0E4CC] mb-2.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#408A71] animate-ping"></span>
+                        <span>Private Vault</span>
+                    </div>
+
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-[#F2FAF6] tracking-tight">MI-AS Wealth</h2>
+                    <p class="text-xs sm:text-sm text-[#B0E4CC]/75 mt-1.5 font-medium">Enter passphrase to unlock live
+                        portfolio</p>
                 </div>
 
                 <form onsubmit="handleLogin(event)" class="space-y-4">
-                    <div class="relative">
+                    <div class="relative group">
+                        <span
+                            class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#408A71] group-focus-within:text-[#B0E4CC] transition-colors pointer-events-none">
+                            <i class="fa-solid fa-shield-halved text-xs"></i>
+                        </span>
                         <input type="password" id="passcode-input" placeholder="Enter passphrase" required
-                            class="w-full bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 rounded-xl px-4 py-3 pr-10 text-sm text-[#1C241E] dark:text-[#F7F4ED] placeholder-[#5E7060]/50 focus:outline-none focus:border-[#8FA28A] focus:ring-4 focus:ring-[#8FA28A]/15 transition duration-200">
+                            class="w-full bg-[#091413]/90 border border-[#285A48] rounded-xl pl-10 pr-10 py-3.5 text-sm text-[#F2FAF6] placeholder-[#B0E4CC]/35 focus:outline-none focus:border-[#408A71] focus:ring-4 focus:ring-[#408A71]/25 transition duration-200">
                         <button type="button" onclick="togglePassVisibility()"
-                            class="absolute right-3 top-1/2 -translate-y-1/2 text-[#5E7060]/60 hover:text-[#5E7060] dark:text-[#A4B5A3]/60 dark:hover:text-[#A4B5A3] transition p-1"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-[#B0E4CC]/60 hover:text-[#B0E4CC] transition p-1 cursor-pointer"
                             title="Toggle visibility">
                             <i id="pass-eye-icon" class="fa-regular fa-eye text-xs"></i>
                         </button>
                     </div>
 
                     <button type="submit"
-                        class="w-full bg-gradient-to-r from-[#8FA28A] to-[#7D9178] hover:from-[#7D9178] hover:to-[#6F826A] active:scale-[0.99] text-white font-bold py-3 rounded-xl transition duration-200 flex items-center justify-center gap-2 shadow-lg shadow-[#8FA28A]/30 hover:shadow-xl hover:shadow-[#8FA28A]/40 text-sm sm:text-base">
+                        class="auth-btn-shimmer relative overflow-hidden w-full bg-gradient-to-r from-[#285A48] via-[#408A71] to-[#285A48] bg-[length:200%_auto] hover:bg-right active:scale-[0.98] text-white font-bold py-3.5 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 shadow-lg shadow-[#408A71]/30 text-sm sm:text-base cursor-pointer">
                         <i class="fa-solid fa-key text-xs"></i>
                         <span>Unlock Vault</span>
                     </button>
 
-                    <!-- <div class="pt-2 text-center">
-                        <p id="auth-error" class="text-[#C8A96B] text-xs font-semibold hidden animate-bounce">Incorrect passphrase. Please try again.</p>
-                        <p class="text-[11px] text-[#5E7060] dark:text-[#A4B5A3] flex items-center justify-center gap-1.5 mt-2">
-                            <i class="fa-solid fa-lock text-[10px]"></i> Client-side 256-bit hashed validation
-                        </p>
-                    </div> -->
+                    <div class="pt-1 text-center min-h-[20px]">
+                        <p id="auth-error" class="text-[#B0E4CC] text-xs font-semibold hidden"></p>
+                    </div>
                 </form>
             </div>
         </div>
     </div>
 
-    <!-- MAIN DASHBOARD CONTAINER -->
-    <div id="dashboard-app" class="hidden flex-1 flex flex-col w-full">
-        <!-- Floating Glass Header -->
+    <!-- MAIN APP SHELL (MULTI-TABBED, NO SINGLE-PAGE SCROLLING) -->
+    <div id="dashboard-app" class="hidden flex-1 flex flex-col w-full h-[100dvh] overflow-hidden">
+
+        <!-- Compact Frosted Glass Header -->
         <header
-            class="bg-[#FCFAF6]/85 dark:bg-[#1A201B]/85 backdrop-blur-xl border-b border-[#C7D3C0]/70 dark:border-[#8FA28A]/20 sticky top-0 z-40 transition-colors w-full shadow-xs">
+            class="bg-white/90 dark:bg-[#0F1F1C]/90 backdrop-blur-xl border-b border-[#B0E4CC]/70 dark:border-[#285A48]/60 shrink-0 z-30 transition-colors w-full shadow-xs">
             <div
-                class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap gap-3 justify-between items-center">
-                <!-- Brand / Vault Identity -->
-                <div class="flex items-center space-x-3 min-w-0">
-                    <div class="relative group">
-                        <div
-                            class="absolute -inset-0.5 bg-gradient-to-r from-[#8FA28A] to-[#C8A96B] rounded-xl blur-xs opacity-70 group-hover:opacity-100 transition duration-300">
-                        </div>
-                        <div
-                            class="relative w-10 h-10 rounded-xl overflow-hidden shadow-md shadow-[#8FA28A]/25 shrink-0 flex items-center justify-center bg-[#1A201B] border border-[#C8A96B]/50">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="w-full h-full p-1">
-                                <rect width="100" height="100" rx="20" fill="#1A201B" />
-                                <rect x="3" y="3" width="94" height="94" rx="18" stroke="#C8A96B" stroke-width="3"
-                                    fill="none" />
-                                <path d="M22 74 L22 38 L38 56 L50 42 L62 56 L78 38 L78 74" stroke="#C7D3C0"
-                                    stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-                                <path d="M50 20 L70 66 M30 66 L50 20" stroke="#C8A96B" stroke-width="5"
-                                    stroke-linecap="round" stroke-linejoin="round" fill="none" />
-                                <path d="M37 52 L63 52" stroke="#C8A96B" stroke-width="4" stroke-linecap="round" />
-                                <polygon points="50,11 54,17 50,23 46,17" fill="#C8A96B" />
-                            </svg>
-                        </div>
+                class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex gap-3 justify-between items-center">
+                <!-- Minimal Brand Identity -->
+                <div class="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
+                    <div
+                        class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden shadow-sm flex items-center justify-center bg-[#091413] border border-[#285A48]/70 shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="w-full h-full p-1">
+                            <rect width="100" height="100" rx="24" fill="#091413" />
+                            <path d="M24 68 V34 L50 56 L76 34 V68" stroke="#B0E4CC" stroke-width="8"
+                                stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                            <circle cx="50" cy="25" r="5" fill="#408A71" />
+                        </svg>
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
                             <h1
-                                class="font-extrabold text-base sm:text-lg text-[#1C241E] dark:text-[#F7F4ED] tracking-tight leading-tight truncate">
+                                class="font-extrabold text-sm sm:text-lg text-[#091413] dark:text-[#F2FAF6] tracking-tight leading-tight truncate">
                                 MI-AS Wealth</h1>
                             <span
-                                class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#8FA28A]/15 text-[#637561] dark:text-[#A4B5A3] border border-[#8FA28A]/30">
+                                class="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-[#B0E4CC]/40 dark:bg-[#285A48]/50 text-[#285A48] dark:text-[#B0E4CC] border border-[#408A71]/30 shrink-0">
                                 <span class="relative flex h-1.5 w-1.5"><span
-                                        class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#8FA28A] opacity-75"></span><span
-                                        class="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#8FA28A]"></span></span>
+                                        class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#408A71] opacity-75"></span><span
+                                        class="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#408A71]"></span></span>
                                 LIVE
                             </span>
                         </div>
-                        <p class="text-[11px] text-[#5E7060] dark:text-[#A4B5A3] truncate font-medium">Private Wealth &
-                            Capital Allocation</p>
+                        <p
+                            class="text-[10px] sm:text-[11px] text-[#285A48] dark:text-[#B0E4CC]/75 truncate font-medium">
+                            Private Wealth & Capital Allocation</p>
                     </div>
                 </div>
 
+                <!-- Desktop Segmented Tab Navigation -->
+                <nav aria-label="Primary Tabs"
+                    class="hidden lg:flex items-center gap-1 bg-[#EDF7F2] dark:bg-[#091413]/90 p-1 rounded-2xl border border-[#B0E4CC]/80 dark:border-[#285A48]/60">
+                    <button type="button" onclick="switchMainTab('overview')" data-tab-btn="overview"
+                        class="nav-tab-desktop active-tab-pill px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-chart-pie text-[11px]"></i>
+                        <span>Overview</span>
+                    </button>
+                    <button type="button" onclick="switchMainTab('safe')" data-tab-btn="safe"
+                        class="nav-tab-desktop px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-vault text-[11px]"></i>
+                        <span>Safe Assets</span>
+                    </button>
+                    <button type="button" onclick="switchMainTab('invest')" data-tab-btn="invest"
+                        class="nav-tab-desktop px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-arrow-trend-up text-[11px]"></i>
+                        <span>Investments</span>
+                    </button>
+                    <button type="button" onclick="switchMainTab('gold')" data-tab-btn="gold"
+                        class="nav-tab-desktop px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-coins text-[11px]"></i>
+                        <span>Gold</span>
+                    </button>
+                    <button type="button" onclick="switchMainTab('sync')" data-tab-btn="sync"
+                        class="nav-tab-desktop px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-cloud-arrow-up text-[11px]"></i>
+                        <span>Sync & Vault</span>
+                    </button>
+                </nav>
+
                 <!-- Action Controls -->
-                <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
-                    <!-- Light / Dark Mode Toggle Button -->
+                <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
                     <button onclick="toggleTheme()" id="theme-toggle-btn"
-                        class="bg-[#F7F4ED] dark:bg-[#131714] hover:bg-[#EDE8DC] dark:hover:bg-[#202721] text-xs p-2.5 sm:px-3 sm:py-2 rounded-xl border border-[#C7D3C0] dark:border-[#8FA28A]/25 transition shadow-xs flex items-center gap-1.5 active:scale-95"
+                        class="bg-[#EDF7F2] dark:bg-[#091413] hover:bg-[#B0E4CC]/40 dark:hover:bg-[#285A48]/40 text-xs p-2 sm:px-3 sm:py-2 rounded-xl border border-[#B0E4CC] dark:border-[#285A48] transition shadow-xs flex items-center gap-1.5 active:scale-95 cursor-pointer"
                         title="Toggle light/dark theme" aria-label="Toggle Theme">
-                        <i id="theme-toggle-icon" class="fa-solid fa-moon text-[#5E7060] dark:text-[#C8A96B]"></i>
+                        <i id="theme-toggle-icon" class="fa-solid fa-moon text-[#285A48] dark:text-[#B0E4CC]"></i>
                         <span id="theme-toggle-label"
-                            class="hidden md:inline text-[11px] font-semibold text-[#5E7060] dark:text-[#A4B5A3]">Theme</span>
+                            class="hidden xl:inline text-[11px] font-semibold text-[#285A48] dark:text-[#B0E4CC]">Theme</span>
                     </button>
 
-                    <!-- Refresh Rates -->
                     <button onclick="refreshData()"
-                        class="bg-[#F7F4ED] dark:bg-[#131714] hover:bg-[#EDE8DC] dark:hover:bg-[#202721] text-xs px-3 sm:px-3.5 py-2 rounded-xl border border-[#C7D3C0] dark:border-[#8FA28A]/25 transition flex items-center gap-2 text-[#1C241E] dark:text-[#F7F4ED] font-bold shadow-xs active:scale-95"
+                        class="hidden sm:flex bg-[#EDF7F2] dark:bg-[#091413] hover:bg-[#B0E4CC]/40 dark:hover:bg-[#285A48]/40 text-xs px-3 py-2 rounded-xl border border-[#B0E4CC] dark:border-[#285A48] transition items-center gap-1.5 text-[#091413] dark:text-[#F2FAF6] font-bold shadow-xs active:scale-95 cursor-pointer"
                         title="Refresh Rates">
-                        <i class="fa-solid fa-arrows-rotate text-[#8FA28A] text-xs"></i>
-                        <span class="hidden sm:inline">Refresh</span>
+                        <i class="fa-solid fa-arrows-rotate text-[#408A71] text-xs"></i>
+                        <span class="hidden xl:inline">Refresh</span>
                     </button>
 
-                    <!-- Sync Data Button -->
                     <button onclick="syncCloudData()" id="header-sync-btn"
-                        class="bg-[#8FA28A] hover:bg-[#7D9178] active:scale-95 text-white text-xs px-3 sm:px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 font-bold shadow-xs cursor-pointer"
+                        class="bg-[#408A71] hover:bg-[#285A48] active:scale-95 text-white text-xs px-2.5 sm:px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 font-bold shadow-xs cursor-pointer"
                         title="Sync latest data with Supabase Cloud on demand">
                         <i class="fa-solid fa-arrows-rotate text-xs"></i>
-                        <span>Sync Data</span>
+                        <span class="hidden sm:inline">Sync Data</span>
+                        <span class="sm:hidden text-[11px]">Sync</span>
                     </button>
 
-                    <!-- Lock Portal -->
                     <button onclick="lockApp()"
-                        class="text-xs bg-[#C8A96B]/15 text-[#967634] dark:text-[#C8A96B] hover:bg-[#C8A96B]/25 px-3 sm:px-3.5 py-2 rounded-xl border border-[#C8A96B]/35 transition flex items-center gap-1.5 font-bold shadow-xs active:scale-95 cursor-pointer"
+                        class="text-xs bg-[#285A48]/10 dark:bg-[#285A48]/40 text-[#285A48] dark:text-[#B0E4CC] hover:bg-[#285A48]/20 dark:hover:bg-[#285A48]/60 p-2 sm:px-3 sm:py-2 rounded-xl border border-[#285A48]/25 dark:border-[#408A71]/40 transition flex items-center gap-1.5 font-bold shadow-xs active:scale-95 cursor-pointer"
                         title="Lock Dashboard">
-                        <i class="fa-solid fa-lock text-[#C8A96B] text-xs"></i>
-                        <span class="hidden sm:inline">Lock Vault</span>
+                        <i class="fa-solid fa-lock text-xs"></i>
+                        <span class="hidden xl:inline">Lock</span>
                     </button>
                 </div>
+            </div>
+
+            <!-- Tablet Secondary Tab Bar (md to lg) -->
+            <div class="hidden md:flex lg:hidden max-w-7xl mx-auto px-6 pb-2.5 gap-1.5 overflow-x-auto no-scrollbar">
+                <button type="button" onclick="switchMainTab('overview')" data-tab-btn="overview"
+                    class="nav-tab-desktop active-tab-pill px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-chart-pie text-[11px]"></i>
+                    <span>Overview</span>
+                </button>
+                <button type="button" onclick="switchMainTab('safe')" data-tab-btn="safe"
+                    class="nav-tab-desktop px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-vault text-[11px]"></i>
+                    <span>Safe Assets</span>
+                </button>
+                <button type="button" onclick="switchMainTab('invest')" data-tab-btn="invest"
+                    class="nav-tab-desktop px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-arrow-trend-up text-[11px]"></i>
+                    <span>Investments</span>
+                </button>
+                <button type="button" onclick="switchMainTab('gold')" data-tab-btn="gold"
+                    class="nav-tab-desktop px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-coins text-[11px]"></i>
+                    <span>Gold</span>
+                </button>
+                <button type="button" onclick="switchMainTab('sync')" data-tab-btn="sync"
+                    class="nav-tab-desktop px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-cloud-arrow-up text-[11px]"></i>
+                    <span>Sync & Vault</span>
+                </button>
             </div>
         </header>
 
-        <!-- Main Content Layout -->
-        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 w-full flex-1">
+        <!-- TABBED VIEWPORT CONTAINER -->
+        <main class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+            <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-3.5 sm:pt-5 pb-24 md:pb-8 space-y-4">
 
-            <!-- Live FD & Mutual Fund SIP Due Date Notification Alert Banner -->
-            <div id="fd-alert-banner"
-                class="hidden relative p-4 rounded-2xl bg-gradient-to-r from-[#C8A96B]/25 via-[#C8A96B]/15 to-transparent border border-[#C8A96B]/50 text-[#1C241E] dark:text-[#F7F4ED] shadow-sm transition-all duration-300">
-                <div class="flex items-start sm:items-center justify-between gap-3">
-                    <div class="flex items-center gap-3">
-                        <span
-                            class="w-9 h-9 rounded-xl bg-[#C8A96B] text-[#131714] flex items-center justify-center font-extrabold shrink-0 shadow-xs">
-                            <i class="fa-solid fa-bell text-sm animate-bounce"></i>
-                        </span>
-                        <div>
-                            <h4 id="fd-alert-banner-title"
-                                class="font-extrabold text-xs sm:text-sm text-[#967634] dark:text-[#C8A96B]">Portfolio
-                                Alert Notice</h4>
-                            <div id="fd-alert-banner-text" class="text-xs text-[#1C241E] dark:text-[#F7F4ED] mt-0.5">
-                            </div>
-                        </div>
-                    </div>
-                    <button onclick="document.getElementById('fd-alert-banner').classList.add('hidden')"
-                        class="text-xs text-[#5E7060] hover:text-[#1C241E] dark:hover:text-white p-1 rounded-lg"
-                        title="Dismiss">
-                        <i class="fa-solid fa-xmark text-sm"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Hidden Form & Iframe for Silent Email Dispatch to midhunmoorthiyedam@gmail.com without CORS issues -->
-            <iframe id="fd-email-iframe" name="fd-email-iframe" class="hidden"
-                style="display:none; width:0; height:0; border:0;"></iframe>
-            <form id="fd-email-form" method="POST" target="fd-email-iframe" class="hidden" style="display:none;">
-                <input type="hidden" name="_subject" id="fd-email-subject">
-                <input type="hidden" name="_captcha" value="false">
-                <input type="hidden" name="_template" value="table">
-                <input type="hidden" name="Portfolio Name" value="MI-AS Wealth">
-                <input type="hidden" name="Asset / Source" id="fd-email-bank">
-                <input type="hidden" name="Amount" id="fd-email-amount">
-                <input type="hidden" name="Due Date" id="fd-email-duedate">
-                <input type="hidden" name="Notice Status" id="fd-email-status">
-                <input type="hidden" name="Notice Message" id="fd-email-message">
-                <input type="hidden" name="Timestamp" id="fd-email-time">
-            </form>
-
-            <!-- ======================================================== -->
-            <!-- TOP PRIORITY MAIN CARD: PORTFOLIO ASSET ALLOCATION SHOWCASE -->
-            <!-- ======================================================== -->
-            <section
-                class="relative overflow-hidden bg-[#FCFAF6]/95 dark:bg-[#1A201B]/95 backdrop-blur-xl border border-[#C7D3C0]/80 dark:border-[#8FA28A]/25 p-6 sm:p-8 rounded-3xl shadow-[0_10px_35px_rgba(0,0,0,0.04)] dark:shadow-[0_12px_45px_rgba(0,0,0,0.4)] transition-all">
-                <!-- Top accent gradient line -->
-                <div
-                    class="absolute top-0 inset-x-0 h-[4px] bg-gradient-to-r from-[#8FA28A] via-[#C8A96B] to-[#C7D3C0]">
-                </div>
-
-                <!-- Main Card Header -->
-                <div
-                    class="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-[#C7D3C0]/60 dark:border-[#8FA28A]/15">
-                    <div class="flex items-center gap-3 min-w-0">
+                <!-- ======================================================== -->
+                <!-- TAB 1: OVERVIEW -->
+                <!-- ======================================================== -->
+                <section id="tab-panel-overview" class="tab-panel space-y-4 sm:space-y-5">
+                    <!-- Summary Overview Metric Cards (2x2 on Mobile, 4-col on Desktop) -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+                        <!-- Card 1: Total Liquid Net Worth -->
                         <div
-                            class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#8FA28A]/20 to-[#8FA28A]/5 text-[#5A6D58] dark:text-[#8FA28A] flex items-center justify-center border border-[#8FA28A]/35 shadow-xs shrink-0">
-                            <i class="fa-solid fa-chart-pie text-xl"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <h2
-                                    class="font-extrabold text-lg sm:text-xl text-[#1C241E] dark:text-[#F7F4ED] tracking-tight">
-                                    Portfolio Asset Allocation</h2>
+                            class="group relative overflow-hidden bg-white/95 dark:bg-[#0F1F1C]/95 backdrop-blur-xl border border-[#B0E4CC]/80 dark:border-[#285A48]/70 p-3.5 sm:p-5 rounded-2xl transition-all duration-300 shadow-xs flex flex-col justify-between">
+                            <div
+                                class="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-[#285A48] via-[#408A71] to-[#B0E4CC]">
+                            </div>
+                            <div class="flex items-center justify-between gap-1.5">
+                                <p
+                                    class="text-[10px] sm:text-[11px] font-bold text-[#285A48] dark:text-[#B0E4CC]/80 uppercase tracking-wider truncate">
+                                    Net Worth</p>
                                 <span
-                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#C8A96B]/20 text-[#8C6B28] dark:text-[#C8A96B] border border-[#C8A96B]/35 tracking-wider">
-                                    CORE PRIORITY
+                                    class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#408A71]/15 text-[#408A71] dark:text-[#B0E4CC] flex items-center justify-center text-xs border border-[#408A71]/30 shrink-0">
+                                    <i class="fa-solid fa-wallet"></i>
                                 </span>
                             </div>
-                            <p class="text-xs text-[#5E7060] dark:text-[#A4B5A3] font-medium truncate">Strategic
-                                multi-asset diversification across cash, growth equity, and commodities</p>
-                        </div>
-                    </div>
-                    <div
-                        class="flex items-center gap-2 bg-[#F7F4ED] dark:bg-[#131714] px-4 py-2 rounded-xl border border-[#C7D3C0] dark:border-[#8FA28A]/25">
-                        <span class="text-xs font-semibold text-[#5E7060] dark:text-[#A4B5A3]">Total Capital:</span>
-                        <span id="alloc-header-total"
-                            class="text-sm font-extrabold text-[#967634] dark:text-[#C8A96B] tabular-nums">₹0</span>
-                    </div>
-                </div>
-
-                <!-- 2-Column Showcase Inside Main Card -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                    <!-- Left: Large Doughnut Ring (5 Columns) -->
-                    <div class="lg:col-span-5 flex flex-col items-center justify-center">
-                        <div
-                            class="relative w-full max-w-[280px] sm:max-w-[320px] aspect-square flex items-center justify-center">
-                            <canvas id="assetChart"></canvas>
-                            <!-- Inner Donut Value Center -->
-                            <div
-                                class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center p-4">
+                            <div class="mt-2 sm:mt-3">
+                                <h3 id="total-networth"
+                                    class="text-lg sm:text-2xl lg:text-3xl font-extrabold text-[#091413] dark:text-[#B0E4CC] tracking-tight tabular-nums truncate">
+                                    ₹0</h3>
                                 <span
-                                    class="text-[10px] uppercase tracking-wider font-bold text-[#5E7060] dark:text-[#A4B5A3]">Net
-                                    Valuation</span>
-                                <span id="alloc-center-networth"
-                                    class="text-lg sm:text-xl font-extrabold text-[#1C241E] dark:text-[#F7F4ED] tracking-tight tabular-nums truncate max-w-[160px]">₹0</span>
-                                <span class="text-[10px] font-bold text-[#8FA28A] mt-0.5 tracking-wide">100%
-                                    Diversified</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Right: Rich Real-Time Asset Breakdown List (7 Columns) -->
-                    <div class="lg:col-span-7 space-y-4">
-                        <!-- Safe Assets Breakdown Item -->
-                        <div
-                            class="p-4 sm:p-4.5 rounded-2xl bg-[#F7F4ED]/80 dark:bg-[#131714]/70 border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 hover:border-[#8FA28A]/40 transition-all duration-200 shadow-2xs">
-                            <div class="flex items-center justify-between mb-2">
-                                <div class="flex items-center gap-2.5">
-                                    <span
-                                        class="w-3.5 h-3.5 rounded-full bg-[#C7D3C0] border border-[#8FA28A]/40 shrink-0"></span>
-                                    <div>
-                                        <span
-                                            class="text-xs sm:text-sm font-bold text-[#1C241E] dark:text-[#F7F4ED]">Safe
-                                            Assets (Bank, FD, RD & LIC)</span>
-                                        <span
-                                            class="text-[11px] text-[#5E7060] dark:text-[#A4B5A3] ml-1.5 hidden sm:inline">•
-                                            Cash, Deposits, Recurring & Cover</span>
-                                    </div>
-                                </div>
-                                <div class="text-right">
-                                    <span id="alloc-safe-val"
-                                        class="text-xs sm:text-sm font-bold text-[#1C241E] dark:text-[#F7F4ED] tabular-nums">₹0</span>
-                                    <span id="alloc-safe-pct"
-                                        class="ml-2 text-xs font-extrabold text-[#4D5E4F] dark:text-[#C7D3C0] bg-[#C7D3C0]/30 px-2 py-0.5 rounded-md tabular-nums">0.0%</span>
-                                </div>
-                            </div>
-                            <!-- Live Progress Bar -->
-                            <div class="w-full bg-black/5 dark:bg-white/5 h-2.5 rounded-full overflow-hidden">
-                                <div id="alloc-safe-bar"
-                                    class="bg-[#C7D3C0] h-full rounded-full transition-all duration-500"
-                                    style="width: 0%"></div>
+                                    class="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-[#408A71] dark:text-[#B0E4CC]/80">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#408A71]"></span> Active Portfolio
+                                </span>
                             </div>
                         </div>
 
-                        <!-- Growth Investments Breakdown Item -->
-                        <div
-                            class="p-4 sm:p-4.5 rounded-2xl bg-[#F7F4ED]/80 dark:bg-[#131714]/70 border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 hover:border-[#8FA28A]/50 transition-all duration-200 shadow-2xs">
-                            <div class="flex items-center justify-between mb-2">
-                                <div class="flex items-center gap-2.5">
-                                    <span
-                                        class="w-3.5 h-3.5 rounded-full bg-[#8FA28A] border border-[#8FA28A]/50 shrink-0 shadow-xs"></span>
-                                    <div>
-                                        <span
-                                            class="text-xs sm:text-sm font-bold text-[#1C241E] dark:text-[#F7F4ED]">Growth
-                                            Investments (Stocks + MF)</span>
-                                        <span
-                                            class="text-[11px] text-[#5E7060] dark:text-[#A4B5A3] ml-1.5 hidden sm:inline">•
-                                            Equities & Mutual Funds</span>
-                                    </div>
-                                </div>
-                                <div class="text-right">
-                                    <span id="alloc-invest-val"
-                                        class="text-xs sm:text-sm font-bold text-[#5A6D58] dark:text-[#8FA28A] tabular-nums">₹0</span>
-                                    <span id="alloc-invest-pct"
-                                        class="ml-2 text-xs font-extrabold text-[#5A6D58] dark:text-[#8FA28A] bg-[#8FA28A]/15 px-2 py-0.5 rounded-md tabular-nums">0.0%</span>
-                                </div>
+                        <!-- Card 2: Growth Investments -->
+                        <button type="button" onclick="switchMainTab('invest')"
+                            class="text-left group relative overflow-hidden bg-white/95 dark:bg-[#0F1F1C]/95 backdrop-blur-xl border border-[#B0E4CC]/80 dark:border-[#285A48]/70 hover:border-[#408A71] p-3.5 sm:p-5 rounded-2xl transition-all duration-300 shadow-xs active:scale-[0.98] flex flex-col justify-between cursor-pointer">
+                            <div class="flex items-center justify-between gap-1.5 w-full">
+                                <p
+                                    class="text-[10px] sm:text-[11px] font-bold text-[#285A48] dark:text-[#B0E4CC]/80 uppercase tracking-wider truncate">
+                                    Investments</p>
+                                <span
+                                    class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#408A71]/15 text-[#408A71] dark:text-[#B0E4CC] flex items-center justify-center text-xs border border-[#408A71]/30 shrink-0">
+                                    <i class="fa-solid fa-arrow-trend-up"></i>
+                                </span>
                             </div>
-                            <!-- Live Progress Bar -->
-                            <div class="w-full bg-black/5 dark:bg-white/5 h-2.5 rounded-full overflow-hidden">
-                                <div id="alloc-invest-bar"
-                                    class="bg-[#8FA28A] h-full rounded-full transition-all duration-500"
-                                    style="width: 0%"></div>
+                            <div class="mt-2 sm:mt-3 w-full">
+                                <h3 id="total-investments"
+                                    class="text-lg sm:text-2xl lg:text-3xl font-extrabold text-[#408A71] dark:text-[#408A71] tracking-tight tabular-nums truncate">
+                                    ₹0</h3>
+                                <span
+                                    class="text-[#285A48] dark:text-[#B0E4CC]/75 text-[10px] font-semibold mt-1 flex items-center justify-between">
+                                    <span>Stocks & MF</span>
+                                    <i class="fa-solid fa-chevron-right text-[9px] opacity-60"></i>
+                                </span>
                             </div>
-                        </div>
+                        </button>
 
-                        <!-- Gold Holdings Breakdown Item -->
-                        <div
-                            class="p-4 sm:p-4.5 rounded-2xl bg-[#F7F4ED]/80 dark:bg-[#131714]/70 border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 hover:border-[#C8A96B]/70 transition-all duration-200 shadow-2xs">
-                            <div class="flex items-center justify-between mb-2">
-                                <div class="flex items-center gap-2.5">
-                                    <span
-                                        class="w-3.5 h-3.5 rounded-full bg-[#C8A96B] border border-[#C8A96B]/60 shrink-0 shadow-xs"></span>
-                                    <div>
-                                        <span
-                                            class="text-xs sm:text-sm font-bold text-[#1C241E] dark:text-[#F7F4ED]">Gold
-                                            & Commodity Bullion</span>
-                                        <span
-                                            class="text-[11px] text-[#5E7060] dark:text-[#A4B5A3] ml-1.5 hidden sm:inline">•
-                                            Physical Gold Holdings</span>
-                                    </div>
-                                </div>
-                                <div class="text-right">
-                                    <span id="alloc-gold-val"
-                                        class="text-xs sm:text-sm font-bold text-[#967634] dark:text-[#C8A96B] tabular-nums">₹0</span>
-                                    <span id="alloc-gold-pct"
-                                        class="ml-2 text-xs font-extrabold text-[#967634] dark:text-[#C8A96B] bg-[#C8A96B]/20 px-2 py-0.5 rounded-md tabular-nums">0.0%</span>
-                                </div>
+                        <!-- Card 3: Safe Assets (Bank, FD, RD - excludes LIC maturity) -->
+                        <button type="button" onclick="switchMainTab('safe')"
+                            class="text-left group relative overflow-hidden bg-white/95 dark:bg-[#0F1F1C]/95 backdrop-blur-xl border border-[#B0E4CC]/80 dark:border-[#285A48]/70 hover:border-[#408A71] p-3.5 sm:p-5 rounded-2xl transition-all duration-300 shadow-xs active:scale-[0.98] flex flex-col justify-between cursor-pointer">
+                            <div class="flex items-center justify-between gap-1.5 w-full">
+                                <p
+                                    class="text-[10px] sm:text-[11px] font-bold text-[#285A48] dark:text-[#B0E4CC]/80 uppercase tracking-wider truncate">
+                                    Safe Assets</p>
+                                <span
+                                    class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#B0E4CC]/50 dark:bg-[#285A48]/60 text-[#285A48] dark:text-[#B0E4CC] flex items-center justify-center text-xs border border-[#B0E4CC] dark:border-[#408A71]/40 shrink-0">
+                                    <i class="fa-solid fa-vault"></i>
+                                </span>
                             </div>
-                            <!-- Live Progress Bar -->
-                            <div class="w-full bg-black/5 dark:bg-white/5 h-2.5 rounded-full overflow-hidden">
-                                <div id="alloc-gold-bar"
-                                    class="bg-[#C8A96B] h-full rounded-full transition-all duration-500"
-                                    style="width: 0%"></div>
+                            <div class="mt-2 sm:mt-3 w-full">
+                                <h3 id="total-safe"
+                                    class="text-lg sm:text-2xl lg:text-3xl font-extrabold text-[#091413] dark:text-[#F2FAF6] tracking-tight tabular-nums truncate">
+                                    ₹0</h3>
+                                <span
+                                    class="text-[#285A48] dark:text-[#B0E4CC]/75 text-[10px] font-semibold mt-1 flex items-center justify-between">
+                                    <span>Bank, FD & RD</span>
+                                    <i class="fa-solid fa-chevron-right text-[9px] opacity-60"></i>
+                                </span>
                             </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
+                        </button>
 
-            <!-- Summary Overview Metric Cards -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-                <!-- Card 1: Total Net Worth -->
-                <div
-                    class="group relative overflow-hidden bg-[#FCFAF6]/90 dark:bg-[#1A201B]/90 backdrop-blur-xl border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 hover:border-[#C8A96B]/60 p-5 lg:p-6 rounded-2xl transition-all duration-300 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.25)] hover:shadow-xl hover:-translate-y-0.5 flex flex-col justify-between">
-                    <div
-                        class="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-[#8FA28A] via-[#C8A96B] to-[#C7D3C0]">
+                        <!-- Card 4: Gold Holding Value -->
+                        <button type="button" onclick="switchMainTab('gold')"
+                            class="text-left group relative overflow-hidden bg-white/95 dark:bg-[#0F1F1C]/95 backdrop-blur-xl border border-[#B0E4CC]/80 dark:border-[#285A48]/70 hover:border-[#408A71] p-3.5 sm:p-5 rounded-2xl transition-all duration-300 shadow-xs active:scale-[0.98] flex flex-col justify-between cursor-pointer">
+                            <div class="flex items-center justify-between gap-1.5 w-full">
+                                <p
+                                    class="text-[10px] sm:text-[11px] font-bold text-[#285A48] dark:text-[#B0E4CC]/80 uppercase tracking-wider truncate">
+                                    Gold Value</p>
+                                <span
+                                    class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#285A48]/15 dark:bg-[#285A48]/60 text-[#285A48] dark:text-[#B0E4CC] flex items-center justify-center text-xs border border-[#285A48]/30 shrink-0">
+                                    <i class="fa-solid fa-coins"></i>
+                                </span>
+                            </div>
+                            <div class="mt-2 sm:mt-3 w-full">
+                                <h3 id="total-gold-val"
+                                    class="text-lg sm:text-2xl lg:text-3xl font-extrabold text-[#285A48] dark:text-[#B0E4CC] tracking-tight tabular-nums truncate">
+                                    ₹0</h3>
+                                <span
+                                    class="text-[#285A48] dark:text-[#B0E4CC]/75 text-[10px] font-semibold mt-1 flex items-center justify-between">
+                                    <span>Bullion & Jewelry</span>
+                                    <i class="fa-solid fa-chevron-right text-[9px] opacity-60"></i>
+                                </span>
+                            </div>
+                        </button>
                     </div>
-                    <div class="flex items-center justify-between">
-                        <p class="text-[11px] font-bold text-[#5E7060] dark:text-[#A4B5A3] uppercase tracking-wider">
-                            Total Net Worth</p>
-                        <span
-                            class="w-9 h-9 rounded-xl bg-[#C8A96B]/20 text-[#8C6B28] dark:text-[#C8A96B] flex items-center justify-center text-sm border border-[#C8A96B]/30 shadow-xs shrink-0 group-hover:scale-105 transition-transform">
-                            <i class="fa-solid fa-wallet"></i>
-                        </span>
-                    </div>
-                    <div class="mt-4">
-                        <h3 id="total-networth"
-                            class="text-3xl sm:text-4xl font-extrabold text-[#967634] dark:text-[#C8A96B] tracking-tight tabular-nums break-all sm:break-normal">
-                            ₹0</h3>
-                        <div class="flex items-center gap-2 mt-2">
+
+                    <!-- Separate LIC Maturity-Locked Strip (NOT merged into Net Worth) -->
+                    <button type="button" onclick="switchMainTab('safe'); switchSubTab('safe', 'lic');"
+                        class="w-full text-left bg-[#EDF7F2] dark:bg-[#0F1F1C]/80 hover:bg-[#B0E4CC]/30 dark:hover:bg-[#142823] border border-[#B0E4CC] dark:border-[#285A48] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 transition cursor-pointer">
+                        <div class="flex items-center gap-2.5">
                             <span
-                                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#8FA28A]/15 text-[#5A6D58] dark:text-[#A4B5A3] border border-[#8FA28A]/25">
-                                <span class="relative flex h-1.5 w-1.5"><span
-                                        class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#8FA28A] opacity-75"></span><span
-                                        class="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#8FA28A]"></span></span>
-                                Live Valuation
+                                class="w-8 h-8 rounded-xl bg-[#285A48] text-[#B0E4CC] flex items-center justify-center text-xs shrink-0">
+                                <i class="fa-solid fa-shield-halved"></i>
                             </span>
+                            <div>
+                                <span class="text-xs font-bold text-[#091413] dark:text-[#F2FAF6]">LIC Policies
+                                    (Maturity-Locked)</span>
+                                <span class="block text-[10px] text-[#285A48] dark:text-[#B0E4CC]/75">Tracked separately
+                                    from active Net Worth</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs tabular-nums">
+                            <div>
+                                <span class="text-[10px] text-[#285A48] dark:text-[#B0E4CC]/75 block">Paid Till
+                                    Now</span>
+                                <span id="overview-lic-paid"
+                                    class="font-extrabold text-[#091413] dark:text-[#F2FAF6]">₹0</span>
+                            </div>
+                            <div class="h-6 w-px bg-[#B0E4CC] dark:bg-[#285A48]"></div>
+                            <div>
+                                <span class="text-[10px] text-[#285A48] dark:text-[#B0E4CC]/75 block">Maturity
+                                    Sum</span>
+                                <span id="overview-lic-sum"
+                                    class="font-extrabold text-[#408A71] dark:text-[#B0E4CC]">₹0</span>
+                            </div>
+                            <i
+                                class="fa-solid fa-chevron-right text-[10px] text-[#285A48] dark:text-[#B0E4CC] ml-1"></i>
+                        </div>
+                    </button>
+
+                    <!-- Portfolio Asset Allocation Showcase Card -->
+                    <div
+                        class="relative overflow-hidden bg-white/95 dark:bg-[#0F1F1C]/95 backdrop-blur-xl border border-[#B0E4CC]/80 dark:border-[#285A48]/70 p-4 sm:p-7 rounded-3xl shadow-sm transition-all">
+                        <div
+                            class="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-[#285A48] via-[#408A71] to-[#B0E4CC]">
+                        </div>
+
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-2.5 mb-4 sm:mb-6 pb-3 sm:pb-4 border-b border-[#B0E4CC]/60 dark:border-[#285A48]/50">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div
+                                    class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-[#408A71]/15 text-[#408A71] dark:text-[#B0E4CC] flex items-center justify-center border border-[#408A71]/35 shadow-xs shrink-0">
+                                    <i class="fa-solid fa-chart-pie text-base sm:text-xl"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h2
+                                        class="font-extrabold text-sm sm:text-xl text-[#091413] dark:text-[#F2FAF6] tracking-tight truncate">
+                                        Asset Allocation</h2>
+                                    <p class="text-[11px] text-[#285A48] dark:text-[#B0E4CC]/75 font-medium truncate">
+                                        Tap any category to inspect or edit</p>
+                                </div>
+                            </div>
+                            <div
+                                class="flex items-center gap-1.5 bg-[#EDF7F2] dark:bg-[#091413] px-3 py-1.5 rounded-xl border border-[#B0E4CC] dark:border-[#285A48]">
+                                <span
+                                    class="text-[11px] font-semibold text-[#285A48] dark:text-[#B0E4CC]/80">Total:</span>
+                                <span id="alloc-header-total"
+                                    class="text-xs sm:text-sm font-extrabold text-[#091413] dark:text-[#B0E4CC] tabular-nums">₹0</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
+                            <!-- Doughnut Chart -->
+                            <div class="lg:col-span-5 flex flex-col items-center justify-center">
+                                <div
+                                    class="relative w-full max-w-[200px] sm:max-w-[260px] lg:max-w-[290px] aspect-square flex items-center justify-center">
+                                    <canvas id="assetChart"></canvas>
+                                    <div
+                                        class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center p-4">
+                                        <span
+                                            class="text-[9px] sm:text-[10px] uppercase tracking-wider font-bold text-[#285A48] dark:text-[#B0E4CC]/80">Net
+                                            Valuation</span>
+                                        <span id="alloc-center-networth"
+                                            class="text-base sm:text-xl font-extrabold text-[#091413] dark:text-[#F2FAF6] tracking-tight tabular-nums truncate max-w-[130px] sm:max-w-[160px]">₹0</span>
+                                        <span class="text-[9px] sm:text-[10px] font-bold text-[#408A71] mt-0.5">100%
+                                            Diversified</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Interactive Asset Breakdown Cards -->
+                            <div class="lg:col-span-7 space-y-2.5 sm:space-y-3.5">
+                                <!-- Safe Assets Breakdown -->
+                                <button type="button" onclick="switchMainTab('safe')"
+                                    class="w-full text-left p-3.5 sm:p-4 rounded-2xl bg-[#EDF7F2]/80 dark:bg-[#091413]/70 border border-[#B0E4CC]/80 dark:border-[#285A48]/70 hover:border-[#408A71] transition-all shadow-2xs cursor-pointer">
+                                    <div class="flex items-center justify-between mb-1.5 gap-2">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <span
+                                                class="w-3 h-3 rounded-full bg-[#B0E4CC] border border-[#408A71]/50 shrink-0"></span>
+                                            <span
+                                                class="text-xs sm:text-sm font-bold text-[#091413] dark:text-[#F2FAF6] truncate">Safe
+                                                Assets (Bank, FD & RD)</span>
+                                        </div>
+                                        <div class="text-right shrink-0 flex items-center gap-1.5">
+                                            <span id="alloc-safe-val"
+                                                class="text-xs sm:text-sm font-bold text-[#091413] dark:text-[#F2FAF6] tabular-nums">₹0</span>
+                                            <span id="alloc-safe-pct"
+                                                class="text-[11px] font-extrabold text-[#285A48] dark:text-[#B0E4CC] bg-[#B0E4CC]/50 dark:bg-[#285A48]/60 px-2 py-0.5 rounded-md tabular-nums">0.0%</span>
+                                        </div>
+                                    </div>
+                                    <div class="w-full bg-[#091413]/5 dark:bg-white/5 h-2 rounded-full overflow-hidden">
+                                        <div id="alloc-safe-bar"
+                                            class="bg-[#B0E4CC] h-full rounded-full transition-all duration-500"
+                                            style="width: 0%"></div>
+                                    </div>
+                                </button>
+
+                                <!-- Growth Investments Breakdown -->
+                                <button type="button" onclick="switchMainTab('invest')"
+                                    class="w-full text-left p-3.5 sm:p-4 rounded-2xl bg-[#EDF7F2]/80 dark:bg-[#091413]/70 border border-[#B0E4CC]/80 dark:border-[#285A48]/70 hover:border-[#408A71] transition-all shadow-2xs cursor-pointer">
+                                    <div class="flex items-center justify-between mb-1.5 gap-2">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <span class="w-3 h-3 rounded-full bg-[#408A71] shrink-0"></span>
+                                            <span
+                                                class="text-xs sm:text-sm font-bold text-[#091413] dark:text-[#F2FAF6] truncate">Growth
+                                                Investments (Stocks + MF)</span>
+                                        </div>
+                                        <div class="text-right shrink-0 flex items-center gap-1.5">
+                                            <span id="alloc-invest-val"
+                                                class="text-xs sm:text-sm font-bold text-[#408A71] dark:text-[#B0E4CC] tabular-nums">₹0</span>
+                                            <span id="alloc-invest-pct"
+                                                class="text-[11px] font-extrabold text-white bg-[#408A71] px-2 py-0.5 rounded-md tabular-nums">0.0%</span>
+                                        </div>
+                                    </div>
+                                    <div class="w-full bg-[#091413]/5 dark:bg-white/5 h-2 rounded-full overflow-hidden">
+                                        <div id="alloc-invest-bar"
+                                            class="bg-[#408A71] h-full rounded-full transition-all duration-500"
+                                            style="width: 0%"></div>
+                                    </div>
+                                </button>
+
+                                <!-- Gold Holdings Breakdown -->
+                                <button type="button" onclick="switchMainTab('gold')"
+                                    class="w-full text-left p-3.5 sm:p-4 rounded-2xl bg-[#EDF7F2]/80 dark:bg-[#091413]/70 border border-[#B0E4CC]/80 dark:border-[#285A48]/70 hover:border-[#408A71] transition-all shadow-2xs cursor-pointer">
+                                    <div class="flex items-center justify-between mb-1.5 gap-2">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <span class="w-3 h-3 rounded-full bg-[#285A48] shrink-0"></span>
+                                            <span
+                                                class="text-xs sm:text-sm font-bold text-[#091413] dark:text-[#F2FAF6] truncate">Gold
+                                                & Commodity Bullion</span>
+                                        </div>
+                                        <div class="text-right shrink-0 flex items-center gap-1.5">
+                                            <span id="alloc-gold-val"
+                                                class="text-xs sm:text-sm font-bold text-[#285A48] dark:text-[#B0E4CC] tabular-nums">₹0</span>
+                                            <span id="alloc-gold-pct"
+                                                class="text-[11px] font-extrabold text-[#F2FAF6] bg-[#285A48] px-2 py-0.5 rounded-md tabular-nums">0.0%</span>
+                                        </div>
+                                    </div>
+                                    <div class="w-full bg-[#091413]/5 dark:bg-white/5 h-2 rounded-full overflow-hidden">
+                                        <div id="alloc-gold-bar"
+                                            class="bg-[#285A48] h-full rounded-full transition-all duration-500"
+                                            style="width: 0%"></div>
+                                    </div>
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
+                </section>
 
-                <!-- Card 2: Growth Investments -->
-                <div
-                    class="group relative overflow-hidden bg-[#FCFAF6]/90 dark:bg-[#1A201B]/90 backdrop-blur-xl border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 hover:border-[#8FA28A]/60 p-5 lg:p-6 rounded-2xl transition-all duration-300 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.25)] hover:shadow-xl hover:-translate-y-0.5 flex flex-col justify-between">
+                <!-- ======================================================== -->
+                <!-- TAB 2: SAFE ASSETS (SUB-TABS: BANK & FD | RD | LIC) -->
+                <!-- ======================================================== -->
+                <section id="tab-panel-safe" class="tab-panel hidden space-y-4">
+                    <!-- Segmented Sub-Tab Switcher -->
                     <div
-                        class="absolute top-0 inset-x-0 h-[2px] bg-[#8FA28A] opacity-0 group-hover:opacity-100 transition-opacity">
+                        class="flex items-center gap-1.5 bg-white/90 dark:bg-[#0F1F1C]/90 p-1.5 rounded-2xl border border-[#B0E4CC]/80 dark:border-[#285A48]/70 shadow-xs overflow-x-auto no-scrollbar">
+                        <button type="button" onclick="switchSubTab('safe', 'fd')" data-subtab-btn="safe:fd"
+                            class="subtab-btn active-subtab-pill flex-1 min-w-[100px] px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-building-columns text-[11px]"></i>
+                            <span>Bank & FDs</span>
+                        </button>
+                        <button type="button" onclick="switchSubTab('safe', 'rd')" data-subtab-btn="safe:rd"
+                            class="subtab-btn flex-1 min-w-[100px] px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-piggy-bank text-[11px]"></i>
+                            <span>Recurring (RD)</span>
+                        </button>
+                        <button type="button" onclick="switchSubTab('safe', 'lic')" data-subtab-btn="safe:lic"
+                            class="subtab-btn flex-1 min-w-[100px] px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-shield-halved text-[11px]"></i>
+                            <span>LIC & Cover</span>
+                        </button>
                     </div>
-                    <div class="flex items-center justify-between">
-                        <p
-                            class="text-[11px] font-bold text-[#5E7060] dark:text-[#A4B5A3] uppercase tracking-wider truncate mr-1">
-                            Investments (Stocks + MF)</p>
-                        <span
-                            class="w-9 h-9 rounded-xl bg-[#8FA28A]/15 text-[#5A6D58] dark:text-[#8FA28A] flex items-center justify-center text-sm border border-[#8FA28A]/25 shadow-xs shrink-0 group-hover:scale-105 transition-transform">
-                            <i class="fa-solid fa-chart-pie"></i>
-                        </span>
-                    </div>
-                    <div class="mt-4">
-                        <h3 id="total-investments"
-                            class="text-3xl sm:text-4xl font-extrabold text-[#5A6D58] dark:text-[#8FA28A] tracking-tight tabular-nums break-all sm:break-normal">
-                            ₹0</h3>
-                        <span class="text-[#5E7060] dark:text-[#A4B5A3] text-[11px] font-semibold mt-2 block">Equity &
-                            Mutual Funds</span>
-                    </div>
-                </div>
 
-                <!-- Card 3: Safe Assets -->
-                <div
-                    class="group relative overflow-hidden bg-[#FCFAF6]/90 dark:bg-[#1A201B]/90 backdrop-blur-xl border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 hover:border-[#C7D3C0] p-5 lg:p-6 rounded-2xl transition-all duration-300 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.25)] hover:shadow-xl hover:-translate-y-0.5 flex flex-col justify-between">
-                    <div
-                        class="absolute top-0 inset-x-0 h-[2px] bg-[#C7D3C0] opacity-0 group-hover:opacity-100 transition-opacity">
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <p
-                            class="text-[11px] font-bold text-[#5E7060] dark:text-[#A4B5A3] uppercase tracking-wider truncate mr-1">
-                            Safe Assets (Bank, FD, RD & LIC)</p>
-                        <span
-                            class="w-9 h-9 rounded-xl bg-[#C7D3C0]/30 text-[#4D5E4F] dark:text-[#C7D3C0] flex items-center justify-center text-sm border border-[#C7D3C0] shadow-xs shrink-0 group-hover:scale-105 transition-transform">
-                            <i class="fa-solid fa-vault"></i>
-                        </span>
-                    </div>
-                    <div class="mt-4">
-                        <h3 id="total-safe"
-                            class="text-3xl sm:text-4xl font-extrabold text-[#1C241E] dark:text-[#F7F4ED] tracking-tight tabular-nums break-all sm:break-normal">
-                            ₹0</h3>
-                        <span class="text-[#5E7060] dark:text-[#A4B5A3] text-[11px] font-semibold mt-2 block">Bank
-                            Accounts, FDs, RDs & Cover</span>
-                    </div>
-                </div>
-
-                <!-- Card 4: Gold Holding Value -->
-                <div
-                    class="group relative overflow-hidden bg-[#FCFAF6]/90 dark:bg-[#1A201B]/90 backdrop-blur-xl border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 hover:border-[#C8A96B]/80 p-5 lg:p-6 rounded-2xl transition-all duration-300 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.25)] hover:shadow-xl hover:-translate-y-0.5 flex flex-col justify-between">
-                    <div
-                        class="absolute top-0 inset-x-0 h-[2px] bg-[#C8A96B] opacity-0 group-hover:opacity-100 transition-opacity">
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <p class="text-[11px] font-bold text-[#5E7060] dark:text-[#A4B5A3] uppercase tracking-wider">
-                            Gold Holding Value</p>
-                        <span
-                            class="w-9 h-9 rounded-xl bg-[#C8A96B]/20 text-[#8C6B28] dark:text-[#C8A96B] flex items-center justify-center text-sm border border-[#C8A96B]/40 shadow-xs shrink-0 group-hover:scale-105 transition-transform">
-                            <i class="fa-solid fa-coins"></i>
-                        </span>
-                    </div>
-                    <div class="mt-4">
-                        <h3 id="total-gold-val"
-                            class="text-3xl sm:text-4xl font-extrabold text-[#967634] dark:text-[#C8A96B] tracking-tight tabular-nums break-all sm:break-normal">
-                            ₹0</h3>
-                        <span class="text-[#5E7060] dark:text-[#A4B5A3] text-[11px] font-semibold mt-2 block">Physical
-                            Bullion & Jewelry</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ======================================================== -->
-            <!-- ASSET ENTRY & DETAILED MANAGEMENT SECTION -->
-            <!-- ======================================================== -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start">
-
-                <!-- Left Column: Safe Assets & Gold Holdings -->
-                <div class="space-y-6 w-full">
-
-                    <!-- Gold & Market Rates Indicator Box -->
-                    <div
-                        class="bg-[#FCFAF6]/90 dark:bg-[#1A201B]/90 backdrop-blur-xl border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 p-5 sm:p-6 rounded-2xl shadow-sm hover:shadow-md transition-shadow">
+                    <!-- Sub-panel: Savings & Fixed Deposits -->
+                    <div id="subpanel-safe-fd"
+                        class="bg-white/95 dark:bg-[#0F1F1C]/95 backdrop-blur-xl border border-[#B0E4CC]/80 dark:border-[#285A48]/70 p-4 sm:p-6 rounded-2xl shadow-sm space-y-4">
                         <div
-                            class="flex flex-wrap gap-2.5 justify-between items-center mb-5 pb-3 border-b border-[#C7D3C0]/60 dark:border-[#8FA28A]/15">
+                            class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[#B0E4CC]/60 dark:border-[#285A48]/50">
                             <div class="flex items-center gap-2.5">
                                 <div
-                                    class="w-9 h-9 rounded-xl bg-[#C8A96B]/20 text-[#8C6B28] dark:text-[#C8A96B] flex items-center justify-center border border-[#C8A96B]/40 shadow-xs">
-                                    <i class="fa-solid fa-coins"></i>
+                                    class="w-9 h-9 rounded-xl bg-[#B0E4CC]/50 dark:bg-[#285A48]/60 text-[#285A48] dark:text-[#B0E4CC] flex items-center justify-center border border-[#B0E4CC] dark:border-[#408A71]/40 shadow-xs">
+                                    <i class="fa-solid fa-building-columns"></i>
                                 </div>
                                 <div>
-                                    <h2 class="font-bold text-base text-[#1C241E] dark:text-[#F7F4ED]">Gold Holdings & Valuation</h2>
-                                    <p class="text-[11px] text-[#5E7060] dark:text-[#A4B5A3]">Real-time bullion & jewellery calculation</p>
+                                    <h2 class="font-bold text-sm sm:text-base text-[#091413] dark:text-[#F2FAF6]">Bank
+                                        Accounts & FDs</h2>
+                                    <p class="text-[11px] text-[#285A48] dark:text-[#B0E4CC]/75">Liquid savings &
+                                        auto-alert fixed deposits</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span id="fd-total-pill"
+                                    class="text-[11px] font-extrabold text-[#285A48] dark:text-[#B0E4CC] bg-[#B0E4CC]/40 dark:bg-[#285A48]/60 px-2.5 py-1 rounded-xl tabular-nums">Total:
+                                    ₹0</span>
+                                <button type="button" onclick="addFDRow()" data-edit-only="true"
+                                    class="text-xs bg-[#408A71] hover:bg-[#285A48] active:scale-95 text-white px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 font-bold shadow-xs cursor-pointer">
+                                    <i class="fa-solid fa-plus text-[10px]"></i>
+                                    <span>Add FD</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Savings Account Field -->
+                        <div
+                            class="p-3.5 rounded-xl bg-[#EDF7F2]/80 dark:bg-[#091413]/70 border border-[#B0E4CC]/70 dark:border-[#285A48]">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-xs text-[#285A48] dark:text-[#B0E4CC] font-semibold">Savings
+                                    Accounts Balance (₹)</label>
+                                <span class="text-[10px] text-[#285A48]/70 dark:text-[#B0E4CC]/60 font-medium">All Bank
+                                    Accounts</span>
+                            </div>
+                            <input type="number" id="savings-amt" oninput="saveAndRecalculate()"
+                                class="w-full bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] rounded-xl px-3.5 py-2 text-sm font-bold text-[#091413] dark:text-[#F2FAF6] placeholder-[#285A48]/40 focus:outline-none focus:border-[#408A71] focus:ring-4 focus:ring-[#408A71]/15 transition tabular-nums"
+                                placeholder="0">
+                        </div>
+
+                        <div id="fd-card-alert-box"
+                            class="hidden p-3 rounded-xl bg-[#B0E4CC]/35 dark:bg-[#285A48]/45 border border-[#408A71]/50 text-xs text-[#091413] dark:text-[#F2FAF6] flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span
+                                    class="w-7 h-7 rounded-lg bg-[#408A71] text-white flex items-center justify-center font-bold shrink-0">
+                                    <i class="fa-solid fa-envelope text-xs"></i>
+                                </span>
+                                <div id="fd-card-alert-text" class="font-medium text-[11px] sm:text-xs"></div>
+                            </div>
+                            <button onclick="document.getElementById('fd-card-alert-box').classList.add('hidden')"
+                                class="text-[#285A48] hover:text-[#091413] dark:text-[#B0E4CC] dark:hover:text-white p-1 shrink-0">
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                        </div>
+
+                        <div id="fd-table-body" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+                    </div>
+
+                    <!-- Sub-panel: Recurring Deposits (RD) -->
+                    <div id="subpanel-safe-rd"
+                        class="hidden bg-white/95 dark:bg-[#0F1F1C]/95 backdrop-blur-xl border border-[#B0E4CC]/80 dark:border-[#285A48]/70 p-4 sm:p-6 rounded-2xl shadow-sm space-y-4">
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[#B0E4CC]/60 dark:border-[#285A48]/50">
+                            <div class="flex items-center gap-2.5">
+                                <div
+                                    class="w-9 h-9 rounded-xl bg-[#408A71]/15 text-[#408A71] dark:text-[#B0E4CC] flex items-center justify-center border border-[#408A71]/30 shadow-xs">
+                                    <i class="fa-solid fa-piggy-bank"></i>
+                                </div>
+                                <div>
+                                    <h2 class="font-bold text-sm sm:text-base text-[#091413] dark:text-[#F2FAF6]">
+                                        Recurring Deposits (RD)</h2>
+                                    <p class="text-[11px] text-[#285A48] dark:text-[#B0E4CC]/75">Monthly savings &
+                                        automated due alerts</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span id="rd-balance-pill"
+                                    class="text-[11px] font-extrabold text-[#285A48] dark:text-[#B0E4CC] bg-[#B0E4CC]/40 dark:bg-[#285A48]/60 px-2.5 py-1 rounded-xl tabular-nums">Balance:
+                                    ₹0</span>
+                                <span id="rd-monthly-pill"
+                                    class="text-[11px] font-extrabold text-white bg-[#285A48] px-2.5 py-1 rounded-xl tabular-nums">Monthly:
+                                    ₹0/mo</span>
+                                <button type="button" onclick="addRDRow()" data-edit-only="true"
+                                    class="text-xs bg-[#408A71] hover:bg-[#285A48] active:scale-95 text-white px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 font-bold shadow-xs cursor-pointer">
+                                    <i class="fa-solid fa-plus text-[10px]"></i>
+                                    <span>Add RD</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="rd-card-alert-box"
+                            class="hidden p-3 rounded-xl bg-[#B0E4CC]/35 dark:bg-[#285A48]/45 border border-[#408A71]/50 text-xs text-[#091413] dark:text-[#F2FAF6] flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span
+                                    class="w-7 h-7 rounded-lg bg-[#408A71] text-white flex items-center justify-center font-bold shrink-0">
+                                    <i class="fa-solid fa-bell text-xs"></i>
+                                </span>
+                                <div id="rd-card-alert-text" class="font-medium text-[11px] sm:text-xs"></div>
+                            </div>
+                            <button onclick="document.getElementById('rd-card-alert-box').classList.add('hidden')"
+                                class="text-[#285A48] hover:text-[#091413] dark:text-[#B0E4CC] dark:hover:text-white p-1 shrink-0">
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                        </div>
+
+                        <div id="rd-table-body" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+                    </div>
+
+                    <!-- Sub-panel: LIC & Life Insurance Policies -->
+                    <div id="subpanel-safe-lic" class="hidden space-y-4">
+
+                        <!-- Separate LIC Total Maturity Sum Section (Not Merged with Net Worth) -->
+                        <div id="lic-maturity-section"
+                            class="bg-[#EDF7F2] dark:bg-[#0F1F1C]/95 border border-[#B0E4CC] dark:border-[#285A48] p-4 sm:p-5 rounded-2xl shadow-xs flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-10 h-10 rounded-xl bg-[#091413] text-[#B0E4CC] flex items-center justify-center border border-[#285A48] shrink-0">
+                                    <i class="fa-solid fa-lock text-sm"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-extrabold text-sm text-[#091413] dark:text-[#F2FAF6]">LIC Maturity
+                                        Summary (Separate)</h3>
+                                    <p class="text-[11px] text-[#285A48] dark:text-[#B0E4CC]/75">Withdrawable only upon
+                                        maturity — kept separate from active Net Worth</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-5 tabular-nums">
+                                <div>
+                                    <span
+                                        class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/75">Total
+                                        Paid Till Now</span>
+                                    <span id="lic-paid-total-summary"
+                                        class="text-base sm:text-lg font-extrabold text-[#091413] dark:text-[#F2FAF6]">₹0</span>
+                                </div>
+                                <div class="h-8 w-px bg-[#B0E4CC] dark:bg-[#285A48]"></div>
+                                <div>
+                                    <span
+                                        class="block text-[10px] font-bold uppercase tracking-wider text-[#408A71] dark:text-[#B0E4CC]/75">Total
+                                        Maturity Sum</span>
+                                    <span id="lic-sum-pill"
+                                        class="text-base sm:text-lg font-extrabold text-[#408A71] dark:text-[#B0E4CC]">₹0</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Policy Cards Section (Displays Paid Till Now) -->
+                        <div
+                            class="bg-white/95 dark:bg-[#0F1F1C]/95 backdrop-blur-xl border border-[#B0E4CC]/80 dark:border-[#285A48]/70 p-4 sm:p-6 rounded-2xl shadow-sm space-y-4">
+                            <div
+                                class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[#B0E4CC]/60 dark:border-[#285A48]/50">
+                                <div class="flex items-center gap-2.5">
+                                    <div
+                                        class="w-9 h-9 rounded-xl bg-[#285A48] text-[#B0E4CC] flex items-center justify-center shadow-xs">
+                                        <i class="fa-solid fa-shield-halved"></i>
+                                    </div>
+                                    <div>
+                                        <h2 class="font-bold text-sm sm:text-base text-[#091413] dark:text-[#F2FAF6]">
+                                            LIC &
+                                            Life Insurance</h2>
+                                        <p class="text-[11px] text-[#285A48] dark:text-[#B0E4CC]/75">Tracks total paid
+                                            till now & premium alerts</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span id="lic-paid-pill"
+                                        class="text-[11px] font-extrabold text-[#285A48] dark:text-[#B0E4CC] bg-[#B0E4CC]/40 dark:bg-[#285A48]/60 px-2.5 py-1 rounded-xl tabular-nums">Paid
+                                        Till Now:
+                                        ₹0</span>
+                                    <span id="lic-premium-pill"
+                                        class="text-[11px] font-extrabold text-white bg-[#285A48] px-2.5 py-1 rounded-xl tabular-nums">Premium:
+                                        ₹0/yr</span>
+                                    <button type="button" onclick="addLICRow()" data-edit-only="true"
+                                        class="text-xs bg-[#408A71] hover:bg-[#285A48] active:scale-95 text-white px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 font-bold shadow-xs cursor-pointer">
+                                        <i class="fa-solid fa-plus text-[10px]"></i>
+                                        <span>Add Policy</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="lic-card-alert-box"
+                                class="hidden p-3 rounded-xl bg-[#B0E4CC]/35 dark:bg-[#285A48]/45 border border-[#408A71]/50 text-xs text-[#091413] dark:text-[#F2FAF6] flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span
+                                        class="w-7 h-7 rounded-lg bg-[#408A71] text-white flex items-center justify-center font-bold shrink-0">
+                                        <i class="fa-solid fa-bell text-xs"></i>
+                                    </span>
+                                    <div id="lic-card-alert-text" class="font-medium text-[11px] sm:text-xs"></div>
+                                </div>
+                                <button onclick="document.getElementById('lic-card-alert-box').classList.add('hidden')"
+                                    class="text-[#285A48] hover:text-[#091413] dark:text-[#B0E4CC] dark:hover:text-white p-1 shrink-0">
+                                    <i class="fa-solid fa-xmark text-xs"></i>
+                                </button>
+                            </div>
+
+                            <div id="lic-table-body" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ======================================================== -->
+                <!-- TAB 3: INVESTMENTS (SUB-TABS: MUTUAL FUNDS | STOCKS) -->
+                <!-- ======================================================== -->
+                <section id="tab-panel-invest" class="tab-panel hidden space-y-4">
+                    <!-- Collective Investments Summary (MF + Stocks) -->
+                    <div
+                        class="bg-white/95 dark:bg-[#0F1F1C]/95 border border-[#B0E4CC]/80 dark:border-[#285A48]/70 rounded-2xl p-3.5 sm:p-4 shadow-xs grid grid-cols-3 gap-2 sm:gap-4 tabular-nums">
+                        <div>
+                            <span
+                                class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/75">Total
+                                Invested</span>
+                            <span id="invest-collective-invested"
+                                class="text-sm sm:text-lg font-extrabold text-[#091413] dark:text-[#F2FAF6]">₹0</span>
+                        </div>
+                        <div>
+                            <span
+                                class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/75">Current
+                                Value</span>
+                            <span id="invest-collective-current"
+                                class="text-sm sm:text-lg font-extrabold text-[#408A71] dark:text-[#B0E4CC]">₹0</span>
+                        </div>
+                        <div class="text-right">
+                            <span
+                                class="block text-[10px] font-bold uppercase tracking-wider text-[#285A48] dark:text-[#B0E4CC]/75">Overall
+                                Profit</span>
+                            <span id="invest-collective-profit"
+                                class="text-sm sm:text-lg font-extrabold text-[#408A71]">₹0</span>
+                            <span id="invest-collective-pct"
+                                class="block text-[10px] font-bold text-[#285A48] dark:text-[#B0E4CC]/75">0.0%</span>
+                        </div>
+                    </div>
+
+                    <!-- Segmented Sub-Tab Switcher -->
+                    <div
+                        class="flex items-center gap-1.5 bg-white/90 dark:bg-[#0F1F1C]/90 p-1.5 rounded-2xl border border-[#B0E4CC]/80 dark:border-[#285A48]/70 shadow-xs">
+                        <button type="button" onclick="switchSubTab('invest', 'mf')" data-subtab-btn="invest:mf"
+                            class="subtab-btn active-subtab-pill flex-1 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-arrow-trend-up text-[11px]"></i>
+                            <span>Mutual Funds & SIP</span>
+                        </button>
+                        <button type="button" onclick="switchSubTab('invest', 'stocks')" data-subtab-btn="invest:stocks"
+                            class="subtab-btn flex-1 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-chart-line text-[11px]"></i>
+                            <span>Equity Stocks & SIP</span>
+                        </button>
+                    </div>
+
+                    <!-- Sub-panel: Mutual Funds & SIP -->
+                    <div id="subpanel-invest-mf"
+                        class="bg-white/95 dark:bg-[#0F1F1C]/95 backdrop-blur-xl border border-[#B0E4CC]/80 dark:border-[#285A48]/70 p-4 sm:p-6 rounded-2xl shadow-sm space-y-4">
+                        <div
+                            class="flex flex-wrap gap-2.5 justify-between items-center pb-3 border-b border-[#B0E4CC]/60 dark:border-[#285A48]/50">
+                            <div class="flex items-center gap-2.5">
+                                <div
+                                    class="w-9 h-9 rounded-xl bg-[#408A71]/15 text-[#408A71] dark:text-[#B0E4CC] flex items-center justify-center border border-[#408A71]/30 shadow-xs">
+                                    <i class="fa-solid fa-arrow-trend-up"></i>
+                                </div>
+                                <div>
+                                    <h2 class="font-bold text-sm sm:text-base text-[#091413] dark:text-[#F2FAF6]">Mutual
+                                        Funds & SIP</h2>
+                                    <p class="text-[11px] text-[#285A48] dark:text-[#B0E4CC]/75">Daily (Market Days),
+                                        Weekly & Monthly SIPs</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span id="mf-total-pill"
+                                    class="text-[11px] font-extrabold text-[#285A48] dark:text-[#B0E4CC] bg-[#B0E4CC]/40 dark:bg-[#285A48]/60 px-2.5 py-1 rounded-xl tabular-nums">Total:
+                                    ₹0</span>
+                                <span id="mf-sip-pill"
+                                    class="text-[11px] font-extrabold text-white bg-[#285A48] px-2.5 py-1 rounded-xl tabular-nums">Est.
+                                    SIP:
+                                    ₹0/mo</span>
+                                <button type="button" onclick="fetchAllMutualFundNavs(true)"
+                                    class="text-xs bg-[#EDF7F2] dark:bg-[#091413] hover:bg-[#B0E4CC]/40 border border-[#B0E4CC] dark:border-[#285A48] text-[#285A48] dark:text-[#B0E4CC] px-2.5 py-1.5 rounded-xl transition flex items-center gap-1 font-bold cursor-pointer"
+                                    title="Refresh live NAV for all Mutual Funds">
+                                    <i id="mf-refresh-all-icon"
+                                        class="fa-solid fa-arrows-rotate text-[10px] text-[#408A71]"></i>
+                                    <span class="hidden sm:inline">Live NAV</span>
+                                </button>
+                                <button type="button" onclick="addMFRow()" data-edit-only="true"
+                                    class="text-xs bg-[#408A71] hover:bg-[#285A48] active:scale-95 text-white px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 font-bold shadow-xs cursor-pointer">
+                                    <i class="fa-solid fa-plus text-[10px]"></i>
+                                    <span>Add Fund</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- MF Collective Summary Strip -->
+                        <div
+                            class="grid grid-cols-3 gap-2 p-3 rounded-xl bg-[#EDF7F2]/80 dark:bg-[#091413]/70 border border-[#B0E4CC]/70 dark:border-[#285A48] tabular-nums">
+                            <div>
+                                <span
+                                    class="block text-[10px] font-bold uppercase text-[#285A48] dark:text-[#B0E4CC]/75">MF
+                                    Invested</span>
+                                <span id="mf-summary-invested"
+                                    class="text-xs sm:text-sm font-extrabold text-[#091413] dark:text-[#F2FAF6]">₹0</span>
+                            </div>
+                            <div>
+                                <span
+                                    class="block text-[10px] font-bold uppercase text-[#285A48] dark:text-[#B0E4CC]/75">MF
+                                    Current</span>
+                                <span id="mf-summary-current"
+                                    class="text-xs sm:text-sm font-extrabold text-[#408A71] dark:text-[#B0E4CC]">₹0</span>
+                            </div>
+                            <div class="text-right">
+                                <span
+                                    class="block text-[10px] font-bold uppercase text-[#285A48] dark:text-[#B0E4CC]/75">MF
+                                    Profit</span>
+                                <span id="mf-summary-profit"
+                                    class="text-xs sm:text-sm font-extrabold text-[#408A71]">₹0</span>
+                            </div>
+                        </div>
+
+                        <div id="mf-card-alert-box"
+                            class="hidden p-3 rounded-xl bg-[#B0E4CC]/35 dark:bg-[#285A48]/45 border border-[#408A71]/50 text-xs text-[#091413] dark:text-[#F2FAF6] flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span
+                                    class="w-7 h-7 rounded-lg bg-[#408A71] text-white flex items-center justify-center font-bold shrink-0">
+                                    <i class="fa-solid fa-bell text-xs"></i>
+                                </span>
+                                <div id="mf-card-alert-text" class="font-medium text-[11px] sm:text-xs"></div>
+                            </div>
+                            <button onclick="document.getElementById('mf-card-alert-box').classList.add('hidden')"
+                                class="text-[#285A48] hover:text-[#091413] dark:text-[#B0E4CC] dark:hover:text-white p-1 shrink-0">
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                        </div>
+
+                        <div id="mf-table-body" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+                    </div>
+
+                    <!-- Sub-panel: Equity Stocks -->
+                    <div id="subpanel-invest-stocks"
+                        class="hidden bg-white/95 dark:bg-[#0F1F1C]/95 backdrop-blur-xl border border-[#B0E4CC]/80 dark:border-[#285A48]/70 p-4 sm:p-6 rounded-2xl shadow-sm space-y-4">
+                        <div
+                            class="flex flex-wrap gap-2.5 justify-between items-center pb-3 border-b border-[#B0E4CC]/60 dark:border-[#285A48]/50">
+                            <div class="flex items-center gap-2.5">
+                                <div
+                                    class="w-9 h-9 rounded-xl bg-[#285A48] text-[#B0E4CC] flex items-center justify-center shadow-xs">
+                                    <i class="fa-solid fa-chart-line"></i>
+                                </div>
+                                <div>
+                                    <h2 class="font-bold text-sm sm:text-base text-[#091413] dark:text-[#F2FAF6]">Equity
+                                        Stocks & Stock SIP</h2>
+                                    <p class="text-[11px] text-[#285A48] dark:text-[#B0E4CC]/75">Direct shares + Daily
+                                        (Market Days), Weekly & Monthly SIPs</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span id="stocks-total-pill"
+                                    class="text-[11px] font-extrabold text-[#285A48] dark:text-[#B0E4CC] bg-[#B0E4CC]/40 dark:bg-[#285A48]/60 px-2.5 py-1 rounded-xl tabular-nums">Total:
+                                    ₹0</span>
+                                <span id="stocks-sip-pill"
+                                    class="text-[11px] font-extrabold text-white bg-[#285A48] px-2.5 py-1 rounded-xl tabular-nums">Est.
+                                    SIP:
+                                    ₹0/mo</span>
+                                <button type="button" onclick="fetchAllStockPrices(true)"
+                                    class="text-xs bg-[#EDF7F2] dark:bg-[#091413] hover:bg-[#B0E4CC]/40 border border-[#B0E4CC] dark:border-[#285A48] text-[#285A48] dark:text-[#B0E4CC] px-2.5 py-1.5 rounded-xl transition flex items-center gap-1 font-bold cursor-pointer"
+                                    title="Fetch latest / previous close market price for all stocks">
+                                    <i id="stocks-refresh-all-icon"
+                                        class="fa-solid fa-arrows-rotate text-[10px] text-[#408A71]"></i>
+                                    <span class="hidden sm:inline">Live Price</span>
+                                </button>
+                                <button onclick="addStockRow()" data-edit-only="true"
+                                    class="text-xs bg-[#408A71] hover:bg-[#285A48] active:scale-95 text-white px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 font-bold shadow-xs cursor-pointer">
+                                    <i class="fa-solid fa-plus text-[10px]"></i>
+                                    <span>Add Stock</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Stocks Collective Summary Strip -->
+                        <div
+                            class="grid grid-cols-3 gap-2 p-3 rounded-xl bg-[#EDF7F2]/80 dark:bg-[#091413]/70 border border-[#B0E4CC]/70 dark:border-[#285A48] tabular-nums">
+                            <div>
+                                <span
+                                    class="block text-[10px] font-bold uppercase text-[#285A48] dark:text-[#B0E4CC]/75">Stocks
+                                    Invested</span>
+                                <span id="stocks-summary-invested"
+                                    class="text-xs sm:text-sm font-extrabold text-[#091413] dark:text-[#F2FAF6]">₹0</span>
+                            </div>
+                            <div>
+                                <span
+                                    class="block text-[10px] font-bold uppercase text-[#285A48] dark:text-[#B0E4CC]/75">Stocks
+                                    Current</span>
+                                <span id="stocks-summary-current"
+                                    class="text-xs sm:text-sm font-extrabold text-[#408A71] dark:text-[#B0E4CC]">₹0</span>
+                            </div>
+                            <div class="text-right">
+                                <span
+                                    class="block text-[10px] font-bold uppercase text-[#285A48] dark:text-[#B0E4CC]/75">Stocks
+                                    Profit</span>
+                                <span id="stocks-summary-profit"
+                                    class="text-xs sm:text-sm font-extrabold text-[#408A71]">₹0</span>
+                            </div>
+                        </div>
+
+                        <div id="stocks-table-body" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+                    </div>
+                </section>
+
+                <!-- ======================================================== -->
+                <!-- TAB 4: GOLD HOLDINGS & VALUATION -->
+                <!-- ======================================================== -->
+                <section id="tab-panel-gold" class="tab-panel hidden">
+                    <div
+                        class="bg-white/95 dark:bg-[#0F1F1C]/95 backdrop-blur-xl border border-[#B0E4CC]/80 dark:border-[#285A48]/70 p-5 sm:p-7 rounded-3xl shadow-sm space-y-5">
+                        <div
+                            class="flex flex-wrap gap-2.5 justify-between items-center pb-3.5 border-b border-[#B0E4CC]/60 dark:border-[#285A48]/50">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-10 h-10 rounded-xl bg-[#285A48] text-[#B0E4CC] flex items-center justify-center shadow-xs">
+                                    <i class="fa-solid fa-coins text-lg"></i>
+                                </div>
+                                <div>
+                                    <h2 class="font-bold text-base sm:text-lg text-[#091413] dark:text-[#F2FAF6]">Gold
+                                        Holdings & Valuation</h2>
+                                    <p class="text-[11px] text-[#285A48] dark:text-[#B0E4CC]/75">Real-time bullion &
+                                        jewellery calculation</p>
                                 </div>
                             </div>
                             <span id="gold-live-badge"
-                                class="text-xs bg-[#C8A96B]/20 text-[#8C6B28] dark:text-[#C8A96B] px-3 py-1.5 rounded-xl border border-[#C8A96B]/35 flex items-center gap-1.5 font-bold shadow-xs">
-                                <i class="fa-solid fa-bolt text-[11px] text-[#C8A96B]"></i> Live: Fetching...
+                                class="text-xs bg-[#B0E4CC]/40 dark:bg-[#285A48]/60 text-[#285A48] dark:text-[#B0E4CC] px-3 py-1.5 rounded-xl border border-[#408A71]/35 flex items-center gap-1.5 font-bold shadow-xs">
+                                <i class="fa-solid fa-bolt text-[11px] text-[#408A71]"></i> Live: Fetching...
                             </span>
                         </div>
 
-                        <!-- Inputs Grid: Weight, Purity, Calculated Worth -->
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-3.5">
-                            <!-- Weight in Grams -->
-                            <div>
-                                <label class="block text-xs text-[#5E7060] dark:text-[#A4B5A3] mb-1.5 font-semibold">Total Gold Weight</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div
+                                class="p-3.5 rounded-2xl bg-[#EDF7F2]/80 dark:bg-[#091413]/70 border border-[#B0E4CC]/70 dark:border-[#285A48]">
+                                <label
+                                    class="block text-xs text-[#285A48] dark:text-[#B0E4CC] mb-1.5 font-semibold">Total
+                                    Gold Weight</label>
                                 <div class="relative flex items-center">
                                     <input type="number" id="gold-grams" oninput="saveAndRecalculate()"
-                                        class="w-full bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 rounded-xl pl-3 pr-8 py-2 text-sm font-semibold text-[#1C241E] dark:text-[#F7F4ED] placeholder-[#5E7060]/50 focus:outline-none focus:border-[#8FA28A] focus:ring-4 focus:ring-[#8FA28A]/15 transition"
+                                        class="w-full bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] rounded-xl pl-3.5 pr-8 py-2.5 text-sm font-bold text-[#091413] dark:text-[#F2FAF6] placeholder-[#285A48]/40 focus:outline-none focus:border-[#408A71] focus:ring-4 focus:ring-[#408A71]/15 transition tabular-nums"
                                         placeholder="e.g. 50">
-                                    <span class="absolute right-3 text-xs font-bold text-[#5E7060] pointer-events-none select-none">g</span>
+                                    <span
+                                        class="absolute right-3 text-xs font-bold text-[#285A48] dark:text-[#B0E4CC] pointer-events-none select-none">g</span>
                                 </div>
                             </div>
 
-                            <!-- Purity Selector -->
-                            <div>
+                            <div
+                                class="p-3.5 rounded-2xl bg-[#EDF7F2]/80 dark:bg-[#091413]/70 border border-[#B0E4CC]/70 dark:border-[#285A48]">
                                 <div class="flex items-center justify-between mb-1.5">
-                                    <label class="block text-xs text-[#5E7060] dark:text-[#A4B5A3] font-semibold">Gold Purity</label>
-                                    <span id="gold-rate-pill" class="text-[10px] font-bold text-[#967634] dark:text-[#C8A96B] tabular-nums">--</span>
+                                    <label class="block text-xs text-[#285A48] dark:text-[#B0E4CC] font-semibold">Gold
+                                        Purity</label>
+                                    <span id="gold-rate-pill"
+                                        class="text-[10px] font-bold text-[#408A71] dark:text-[#B0E4CC] tabular-nums">--</span>
                                 </div>
                                 <select id="gold-purity" onchange="onGoldPurityChange()"
-                                    class="w-full bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 rounded-xl px-2.5 py-2 text-xs font-semibold text-[#1C241E] dark:text-[#F7F4ED] focus:outline-none focus:border-[#8FA28A] focus:ring-4 focus:ring-[#8FA28A]/15 transition cursor-pointer">
+                                    class="w-full bg-white dark:bg-[#0F1F1C] border border-[#B0E4CC] dark:border-[#285A48] rounded-xl px-3 py-2.5 text-xs font-semibold text-[#091413] dark:text-[#F2FAF6] focus:outline-none focus:border-[#408A71] focus:ring-4 focus:ring-[#408A71]/15 transition cursor-pointer">
                                     <option value="22K" selected>22K Hallmark (91.6% Jewellery)</option>
                                     <option value="24K">24K Bullion (99.9% Pure Gold)</option>
                                     <option value="18K">18K (75.0% Jewellery)</option>
@@ -573,470 +1032,194 @@
                                 </select>
                             </div>
 
-                            <!-- Current Calculated Worth -->
-                            <div>
-                                <label class="block text-xs text-[#5E7060] dark:text-[#A4B5A3] mb-1.5 font-semibold">Calculated Value</label>
+                            <div
+                                class="p-3.5 rounded-2xl bg-gradient-to-br from-[#B0E4CC]/40 to-[#408A71]/10 dark:from-[#285A48]/60 dark:to-[#091413] border border-[#408A71]/40 flex flex-col justify-between">
+                                <label
+                                    class="block text-xs text-[#285A48] dark:text-[#B0E4CC] mb-1.5 font-bold">Calculated
+                                    Value</label>
                                 <div id="gold-calculated-display"
-                                    class="w-full bg-gradient-to-r from-[#C8A96B]/20 to-transparent border border-[#C8A96B]/35 rounded-xl px-3.5 py-2 text-base font-extrabold text-[#967634] dark:text-[#C8A96B] tabular-nums flex items-center min-h-[38px] shadow-xs">
+                                    class="text-2xl font-extrabold text-[#091413] dark:text-[#B0E4CC] tabular-nums">
                                     ₹0
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Custom Manual Rate Input Box (Visible only when CUSTOM selected) -->
-                        <div id="gold-custom-rate-box" class="hidden mb-3.5 p-3 rounded-xl bg-[#C8A96B]/15 border border-[#C8A96B]/30 flex flex-wrap items-center gap-3">
-                            <label class="text-xs font-bold text-[#1C241E] dark:text-[#F7F4ED] shrink-0">Enter Custom Gold Rate (₹/g):</label>
-                            <input type="number" id="gold-custom-rate-input" oninput="saveAndRecalculate()" placeholder="e.g. 13500"
-                                class="bg-[#F7F4ED] dark:bg-[#131714] border border-[#C7D3C0] dark:border-[#8FA28A]/30 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#1C241E] dark:text-[#F7F4ED] w-36 focus:outline-none focus:border-[#8FA28A]">
+                        <div id="gold-custom-rate-box"
+                            class="hidden p-3.5 rounded-2xl bg-[#B0E4CC]/30 dark:bg-[#285A48]/40 border border-[#408A71]/40 flex flex-wrap items-center gap-3">
+                            <label class="text-xs font-bold text-[#091413] dark:text-[#F2FAF6] shrink-0">Enter Custom
+                                Gold Rate (₹/g):</label>
+                            <input type="number" id="gold-custom-rate-input" oninput="saveAndRecalculate()"
+                                placeholder="e.g. 13500"
+                                class="bg-white dark:bg-[#091413] border border-[#B0E4CC] dark:border-[#285A48] rounded-lg px-3 py-1.5 text-xs font-semibold text-[#091413] dark:text-[#F2FAF6] w-40 focus:outline-none focus:border-[#408A71]">
                         </div>
 
-                        <!-- Live Rates Indicator Bar -->
-                        <div class="flex items-center justify-between text-[11px] text-[#5E7060] dark:text-[#A4B5A3] pt-2.5 border-t border-[#C7D3C0]/40 dark:border-[#8FA28A]/15 flex-wrap gap-2">
+                        <div
+                            class="flex items-center justify-between text-xs text-[#285A48] dark:text-[#B0E4CC]/80 pt-3 border-t border-[#B0E4CC]/50 dark:border-[#285A48]/50 flex-wrap gap-2">
                             <div class="flex items-center gap-2">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span class="w-2 h-2 rounded-full bg-[#408A71] animate-pulse"></span>
                                 <span id="gold-rates-summary">Live: 24K ₹14,044/g • 22K ₹12,864/g</span>
                             </div>
                             <button type="button" onclick="fetchLiveMarketData(true)"
-                                class="inline-flex items-center gap-1.5 font-bold text-[#8FA28A] hover:text-[#7D9178] cursor-pointer active:scale-95 transition"
-                                title="Refresh Live Gold Rates from API">
+                                class="inline-flex items-center gap-1.5 font-bold text-[#408A71] dark:text-[#B0E4CC] hover:text-[#285A48] cursor-pointer active:scale-95 transition bg-[#B0E4CC]/35 dark:bg-[#285A48]/50 px-3 py-1.5 rounded-xl">
                                 <i id="gold-refresh-icon" class="fa-solid fa-arrows-rotate text-[10px]"></i>
                                 <span>Refresh Gold Rate</span>
                             </button>
                         </div>
                     </div>
+                </section>
 
-                    <!-- Savings & Fixed Deposits -->
-                    <div
-                        class="bg-[#FCFAF6]/90 dark:bg-[#1A201B]/90 backdrop-blur-xl border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 p-5 sm:p-6 rounded-2xl shadow-sm hover:shadow-md transition-shadow">
+                <!-- ======================================================== -->
+                <!-- TAB 5: SYNC & VAULT SETTINGS -->
+                <!-- ======================================================== -->
+                <section id="tab-panel-sync" class="tab-panel hidden space-y-4">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <div
-                            class="flex flex-wrap items-center justify-between gap-2.5 mb-5 pb-3 border-b border-[#C7D3C0]/60 dark:border-[#8FA28A]/15">
-                            <div class="flex items-center gap-2.5">
-                                <div
-                                    class="w-9 h-9 rounded-xl bg-[#C7D3C0]/30 text-[#4D5E4F] dark:text-[#C7D3C0] flex items-center justify-center border border-[#C7D3C0] shadow-xs">
-                                    <i class="fa-solid fa-building-columns"></i>
+                            class="bg-white/95 dark:bg-[#0F1F1C]/95 backdrop-blur-xl border border-[#B0E4CC]/80 dark:border-[#285A48]/70 p-5 sm:p-6 rounded-2xl space-y-4 shadow-sm">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <div class="flex items-center gap-2.5">
+                                    <div
+                                        class="w-9 h-9 rounded-xl bg-[#408A71]/15 text-[#408A71] dark:text-[#B0E4CC] flex items-center justify-center text-sm border border-[#408A71]/30 shadow-xs">
+                                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-sm sm:text-base text-[#091413] dark:text-[#F2FAF6]">
+                                            Cloud Sync & Backups</h3>
+                                        <p class="text-[11px] text-[#285A48] dark:text-[#B0E4CC]/75">On-demand Supabase
+                                            cloud & JSON sync</p>
+                                    </div>
                                 </div>
-                                <div>
-                                    <h2 class="font-bold text-base text-[#1C241E] dark:text-[#F7F4ED]">Bank Accounts &
-                                        Fixed Deposits (FD)</h2>
-                                    <p class="text-[11px] text-[#5E7060] dark:text-[#A4B5A3]">Liquid savings &
-                                        auto-alert fixed deposits</p>
-                                </div>
-                            </div>
-                            <button type="button" onclick="addFDRow()"
-                                class="text-xs bg-[#8FA28A] hover:bg-[#7D9178] active:scale-95 text-white px-3.5 py-1.5 rounded-xl transition duration-200 flex items-center gap-1.5 font-bold shadow-xs">
-                                <i class="fa-solid fa-plus text-[10px]"></i>
-                                <span>Add FD</span>
-                            </button>
-                        </div>
-
-                        <!-- Savings Account Field -->
-                        <div class="mb-5 pb-4 border-b border-[#C7D3C0]/50 dark:border-[#8FA28A]/15">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <label class="block text-xs text-[#5E7060] dark:text-[#A4B5A3] font-semibold">Savings
-                                    Accounts Balance (₹)</label>
-                                <span class="text-[10px] text-[#5E7060]/70 dark:text-[#A4B5A3]/70 font-medium">All Bank
-                                    Accounts</span>
-                            </div>
-                            <input type="number" id="savings-amt" oninput="saveAndRecalculate()"
-                                class="w-full bg-[#F7F4ED]/80 dark:bg-[#131714]/80 border border-[#C7D3C0] dark:border-[#8FA28A]/25 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#1C241E] dark:text-[#F7F4ED] placeholder-[#5E7060]/50 focus:outline-none focus:border-[#8FA28A] focus:ring-4 focus:ring-[#8FA28A]/15 transition tabular-nums"
-                                placeholder="0">
-                        </div>
-
-                        <!-- In-Card Alert Notification Notice -->
-                        <div id="fd-card-alert-box"
-                            class="hidden mb-4 p-3.5 rounded-xl bg-[#C8A96B]/20 border border-[#C8A96B]/40 text-xs text-[#1C241E] dark:text-[#F7F4ED] flex items-center justify-between gap-3 shadow-xs transition-all">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <span
-                                    class="w-7 h-7 rounded-lg bg-[#C8A96B] text-[#131714] flex items-center justify-center font-bold shrink-0">
-                                    <i class="fa-solid fa-envelope text-xs"></i>
-                                </span>
-                                <div id="fd-card-alert-text"
-                                    class="truncate sm:whitespace-normal font-medium text-[11px] sm:text-xs"></div>
-                            </div>
-                            <button onclick="document.getElementById('fd-card-alert-box').classList.add('hidden')"
-                                class="text-[#5E7060] hover:text-[#1C241E] dark:hover:text-white p-1 shrink-0"
-                                title="Dismiss">
-                                <i class="fa-solid fa-xmark text-xs"></i>
-                            </button>
-                        </div>
-
-                        <!-- Fixed Deposits (FD) Dynamic Table -->
-                        <div>
-                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                                <div class="flex items-center gap-2">
-                                    <span class="text-xs font-bold text-[#1C241E] dark:text-[#F7F4ED]">Fixed Deposit
-                                        Records</span>
-                                    <span id="fd-total-pill"
-                                        class="text-[11px] font-extrabold text-[#4D5E4F] dark:text-[#C7D3C0] bg-[#C7D3C0]/30 px-2 py-0.5 rounded-md tabular-nums">Total:
-                                        ₹0</span>
-                                </div>
-                                <span class="text-[10px] text-[#5E7060] dark:text-[#A4B5A3] flex items-center gap-1">
-                                    <i class="fa-solid fa-envelope text-[9px] text-[#8FA28A]"></i>
-                                    <span>Alerts: midhunmoorthiyedam@gmail.com</span>
+                                <span id="disk-sync-pill"
+                                    class="text-[10px] font-extrabold text-[#285A48] dark:text-[#B0E4CC] bg-[#B0E4CC]/40 dark:bg-[#285A48]/60 border border-[#408A71]/30 px-2.5 py-1 rounded-xl flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#408A71]"></span>
+                                    <span id="disk-sync-text">Cloud Sync Ready</span>
                                 </span>
                             </div>
 
-                            <div class="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
-                                <table class="w-full text-left text-xs min-w-[500px]">
-                                    <thead>
-                                        <tr
-                                            class="text-[#5E7060] dark:text-[#A4B5A3] border-b border-[#C7D3C0] dark:border-[#8FA28A]/20 text-[10px] uppercase tracking-wider">
-                                            <th class="pb-2 font-bold min-w-[130px]">Bank Name</th>
-                                            <th class="pb-2 font-bold w-28">Amount (₹)</th>
-                                            <th class="pb-2 font-bold min-w-[130px]">Maturity Due Date</th>
-                                            <th class="pb-2 font-bold min-w-[110px]">Status & Alert</th>
-                                            <th class="pb-2 w-8"></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="fd-table-body"
-                                        class="divide-y divide-[#C7D3C0]/50 dark:divide-[#8FA28A]/15">
-                                        <!-- Injected via renderFDRows() -->
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
+                            <p class="text-xs text-[#285A48] dark:text-[#B0E4CC]/80 leading-relaxed">
+                                Access your portfolio across any phone or laptop. Pull the latest shared data on demand,
+                                or push your changes up to Supabase Cloud.
+                            </p>
 
-                    <!-- Recurring Deposits (RD) Tracker -->
-                    <div
-                        class="bg-[#FCFAF6]/90 dark:bg-[#1A201B]/90 backdrop-blur-xl border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 p-5 sm:p-6 rounded-2xl shadow-sm hover:shadow-md transition-shadow">
-                        <div
-                            class="flex flex-wrap items-center justify-between gap-2.5 mb-5 pb-3 border-b border-[#C7D3C0]/60 dark:border-[#8FA28A]/15">
-                            <div class="flex items-center gap-2.5">
-                                <div
-                                    class="w-9 h-9 rounded-xl bg-[#8FA28A]/15 text-[#5A6D58] dark:text-[#8FA28A] flex items-center justify-center border border-[#8FA28A]/30 shadow-xs">
-                                    <i class="fa-solid fa-piggy-bank"></i>
-                                </div>
-                                <div>
-                                    <h2 class="font-bold text-base text-[#1C241E] dark:text-[#F7F4ED]">Recurring Deposits (RD)</h2>
-                                    <p class="text-[11px] text-[#5E7060] dark:text-[#A4B5A3]">Monthly recurring savings & automated due alerts</p>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span id="rd-balance-pill"
-                                    class="text-[11px] font-extrabold text-[#4D5E4F] dark:text-[#C7D3C0] bg-[#C7D3C0]/30 px-2.5 py-1 rounded-xl tabular-nums">Balance: ₹0</span>
-                                <span id="rd-monthly-pill"
-                                    class="text-[11px] font-extrabold text-[#967634] dark:text-[#C8A96B] bg-[#C8A96B]/20 border border-[#C8A96B]/35 px-2.5 py-1 rounded-xl tabular-nums">Monthly: ₹0/mo</span>
-                                <button type="button" onclick="addRDRow()"
-                                    class="text-xs bg-[#8FA28A] hover:bg-[#7D9178] active:scale-95 text-white px-3.5 py-1.5 rounded-xl transition duration-200 flex items-center gap-1.5 font-bold shadow-xs">
-                                    <i class="fa-solid fa-plus text-[10px]"></i>
-                                    <span>Add RD</span>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                                <button type="button" onclick="pullFromSupabaseCloud()"
+                                    class="w-full bg-[#408A71] hover:bg-[#285A48] active:scale-[0.98] text-white text-xs py-3 px-3 rounded-xl transition flex items-center justify-center gap-2 font-bold shadow-xs cursor-pointer">
+                                    <i class="fa-solid fa-cloud-arrow-down text-xs"></i>
+                                    <span>Pull from Cloud</span>
+                                </button>
+
+                                <button type="button" onclick="pushToSupabaseCloud()"
+                                    class="w-full bg-[#285A48] hover:bg-[#091413] active:scale-[0.98] text-[#B0E4CC] text-xs py-3 px-3 rounded-xl transition flex items-center justify-center gap-2 font-bold shadow-xs cursor-pointer">
+                                    <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
+                                    <span>Push to Cloud</span>
                                 </button>
                             </div>
-                        </div>
 
-                        <!-- In-Card Alert Notification Notice for Recurring Deposits -->
-                        <div id="rd-card-alert-box"
-                            class="hidden mb-4 p-3.5 rounded-xl bg-[#C8A96B]/20 border border-[#C8A96B]/40 text-xs text-[#1C241E] dark:text-[#F7F4ED] flex items-center justify-between gap-3 shadow-xs transition-all">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <span
-                                    class="w-7 h-7 rounded-lg bg-[#C8A96B] text-[#131714] flex items-center justify-center font-bold shrink-0">
-                                    <i class="fa-solid fa-bell text-xs"></i>
-                                </span>
-                                <div id="rd-card-alert-text"
-                                    class="truncate sm:whitespace-normal font-medium text-[11px] sm:text-xs"></div>
-                            </div>
-                            <button onclick="document.getElementById('rd-card-alert-box').classList.add('hidden')"
-                                class="text-[#5E7060] hover:text-[#1C241E] dark:hover:text-white p-1 shrink-0"
-                                title="Dismiss">
-                                <i class="fa-solid fa-xmark text-xs"></i>
-                            </button>
-                        </div>
-
-                        <div class="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
-                            <table class="w-full text-left text-xs min-w-[650px]">
-                                <thead>
-                                    <tr
-                                        class="text-[#5E7060] dark:text-[#A4B5A3] border-b border-[#C7D3C0] dark:border-[#8FA28A]/20 text-[10px] uppercase tracking-wider">
-                                        <th class="pb-2.5 font-bold min-w-[130px]">Bank / Institution</th>
-                                        <th class="pb-2.5 font-bold w-24">Monthly (₹)</th>
-                                        <th class="pb-2.5 font-bold w-24">Balance (₹)</th>
-                                        <th class="pb-2.5 font-bold min-w-[125px]">Installment Due Date</th>
-                                        <th class="pb-2.5 font-bold min-w-[110px]">Status & Alert</th>
-                                        <th class="pb-2.5 w-8"></th>
-                                    </tr>
-                                </thead>
-                                <tbody id="rd-table-body"
-                                    class="divide-y divide-[#C7D3C0]/50 dark:divide-[#8FA28A]/15">
-                                    <!-- Injected via renderRDRows() -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <!-- LIC & Life Insurance Policies Tracker -->
-                    <div
-                        class="bg-[#FCFAF6]/90 dark:bg-[#1A201B]/90 backdrop-blur-xl border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 p-5 sm:p-6 rounded-2xl shadow-sm hover:shadow-md transition-shadow">
-                        <div
-                            class="flex flex-wrap items-center justify-between gap-2.5 mb-5 pb-3 border-b border-[#C7D3C0]/60 dark:border-[#8FA28A]/15">
-                            <div class="flex items-center gap-2.5">
-                                <div
-                                    class="w-9 h-9 rounded-xl bg-[#C8A96B]/20 text-[#8C6B28] dark:text-[#C8A96B] flex items-center justify-center border border-[#C8A96B]/40 shadow-xs">
-                                    <i class="fa-solid fa-shield-halved"></i>
-                                </div>
-                                <div>
-                                    <h2 class="font-bold text-base text-[#1C241E] dark:text-[#F7F4ED]">LIC & Life
-                                        Insurance Policies</h2>
-                                    <p class="text-[11px] text-[#5E7060] dark:text-[#A4B5A3]">Policy cover & automated
-                                        premium due alerts</p>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span id="lic-sum-pill"
-                                    class="text-[11px] font-extrabold text-[#4D5E4F] dark:text-[#C7D3C0] bg-[#C7D3C0]/30 px-2.5 py-1 rounded-xl tabular-nums">Cover:
-                                    ₹0</span>
-                                <span id="lic-premium-pill"
-                                    class="text-[11px] font-extrabold text-[#967634] dark:text-[#C8A96B] bg-[#C8A96B]/20 border border-[#C8A96B]/35 px-2.5 py-1 rounded-xl tabular-nums">Premium:
-                                    ₹0/yr</span>
-                                <button type="button" onclick="addLICRow()"
-                                    class="text-xs bg-[#8FA28A] hover:bg-[#7D9178] active:scale-95 text-white px-3.5 py-1.5 rounded-xl transition duration-200 flex items-center gap-1.5 font-bold shadow-xs">
-                                    <i class="fa-solid fa-plus text-[10px]"></i>
-                                    <span>Add Policy</span>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
+                                <button type="button" onclick="exportData()"
+                                    class="w-full bg-[#EDF7F2] dark:bg-[#091413] hover:bg-[#B0E4CC]/40 dark:hover:bg-[#285A48]/40 active:scale-[0.98] border border-[#B0E4CC] dark:border-[#285A48] text-xs py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-2 text-[#091413] dark:text-[#F2FAF6] font-bold shadow-xs cursor-pointer">
+                                    <i class="fa-solid fa-file-arrow-down text-xs text-[#408A71]"></i>
+                                    <span>Export JSON Backup</span>
                                 </button>
-                            </div>
-                        </div>
 
-                        <!-- In-Card Alert Notification Notice for LIC Policies -->
-                        <div id="lic-card-alert-box"
-                            class="hidden mb-4 p-3.5 rounded-xl bg-[#C8A96B]/20 border border-[#C8A96B]/40 text-xs text-[#1C241E] dark:text-[#F7F4ED] flex items-center justify-between gap-3 shadow-xs transition-all">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <span
-                                    class="w-7 h-7 rounded-lg bg-[#C8A96B] text-[#131714] flex items-center justify-center font-bold shrink-0">
-                                    <i class="fa-solid fa-bell text-xs"></i>
-                                </span>
-                                <div id="lic-card-alert-text"
-                                    class="truncate sm:whitespace-normal font-medium text-[11px] sm:text-xs"></div>
-                            </div>
-                            <button onclick="document.getElementById('lic-card-alert-box').classList.add('hidden')"
-                                class="text-[#5E7060] hover:text-[#1C241E] dark:hover:text-white p-1 shrink-0"
-                                title="Dismiss">
-                                <i class="fa-solid fa-xmark text-xs"></i>
-                            </button>
-                        </div>
-
-                        <div class="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
-                            <table class="w-full text-left text-xs min-w-[700px]">
-                                <thead>
-                                    <tr
-                                        class="text-[#5E7060] dark:text-[#A4B5A3] border-b border-[#C7D3C0] dark:border-[#8FA28A]/20 text-[10px] uppercase tracking-wider">
-                                        <th class="pb-2.5 font-bold min-w-[130px]">Policy / Plan Name</th>
-                                        <th class="pb-2.5 font-bold w-24">Policy No.</th>
-                                        <th class="pb-2.5 font-bold w-24">Premium (₹)</th>
-                                        <th class="pb-2.5 font-bold w-24">Sum Assured (₹)</th>
-                                        <th class="pb-2.5 font-bold min-w-[125px]">Premium Due Date</th>
-                                        <th class="pb-2.5 font-bold min-w-[110px]">Status & Alert</th>
-                                        <th class="pb-2.5 w-8"></th>
-                                    </tr>
-                                </thead>
-                                <tbody id="lic-table-body"
-                                    class="divide-y divide-[#C7D3C0]/50 dark:divide-[#8FA28A]/15">
-                                    <!-- Injected via renderLICRows() -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <!-- Supabase Cloud Sync & Local Disk Storage Card -->
-                    <div
-                        class="bg-[#FCFAF6]/90 dark:bg-[#1A201B]/90 backdrop-blur-xl border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 p-5 sm:p-6 rounded-2xl space-y-4 shadow-sm hover:shadow-md transition-shadow">
-                        <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <div class="flex items-center gap-2.5">
-                                <div
-                                    class="w-9 h-9 rounded-xl bg-[#8FA28A]/15 text-[#5A6D58] dark:text-[#8FA28A] flex items-center justify-center text-sm border border-[#8FA28A]/25 shadow-xs">
-                                    <i class="fa-solid fa-cloud-arrow-up"></i>
-                                </div>
                                 <div>
-                                    <h3 class="font-bold text-sm text-[#1C241E] dark:text-[#F7F4ED]">Cloud Sync & Local Backups</h3>
-                                    <p class="text-[11px] text-[#5E7060] dark:text-[#A4B5A3]">On-demand Supabase cloud & disk sync</p>
+                                    <input type="file" id="import-json-input" accept=".json" class="hidden"
+                                        onchange="importDataFromFile(event)">
+                                    <button type="button" onclick="document.getElementById('import-json-input').click()"
+                                        class="w-full bg-[#EDF7F2] dark:bg-[#091413] hover:bg-[#B0E4CC]/40 dark:hover:bg-[#285A48]/40 active:scale-[0.98] border border-[#B0E4CC] dark:border-[#285A48] text-xs py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-2 text-[#285A48] dark:text-[#B0E4CC] font-semibold cursor-pointer">
+                                        <i class="fa-solid fa-file-arrow-up text-xs text-[#408A71]"></i>
+                                        <span>Import JSON Backup</span>
+                                    </button>
                                 </div>
                             </div>
-                            <span id="disk-sync-pill" class="text-[10px] font-extrabold text-[#5A6D58] dark:text-[#8FA28A] bg-[#8FA28A]/15 border border-[#8FA28A]/30 px-2.5 py-1 rounded-xl flex items-center gap-1.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#8FA28A]"></span>
-                                <span id="disk-sync-text">Cloud Sync Ready</span>
-                            </span>
                         </div>
 
-                        <p class="text-xs text-[#5E7060] dark:text-[#A4B5A3] leading-relaxed font-normal">
-                            Access your portfolio across any phone or laptop on GitHub Pages. Pull the latest shared data on demand, or save your changes up to the cloud.
-                        </p>
-
-                        <!-- Action Buttons Grid -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                            <!-- Pull Latest Data from Cloud Button -->
-                            <button type="button" onclick="pullFromSupabaseCloud()"
-                                class="w-full bg-[#8FA28A] hover:bg-[#7D9178] active:scale-[0.98] text-white text-xs py-2.5 px-3 rounded-xl transition duration-200 flex items-center justify-center gap-2 font-bold shadow-xs cursor-pointer"
-                                title="Fetch the latest shared portfolio from Supabase cloud">
-                                <i class="fa-solid fa-cloud-arrow-down text-xs"></i>
-                                <span>Pull from Cloud</span>
-                            </button>
-
-                            <!-- Push / Save to Cloud Button -->
-                            <button type="button" onclick="pushToSupabaseCloud()"
-                                class="w-full bg-[#C8A96B] hover:bg-[#B5965A] active:scale-[0.98] text-[#131714] text-xs py-2.5 px-3 rounded-xl transition duration-200 flex items-center justify-center gap-2 font-bold shadow-xs cursor-pointer"
-                                title="Save your current dashboard data up to Supabase cloud">
-                                <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
-                                <span>Push to Cloud</span>
-                            </button>
-                        </div>
-
-                        <!-- Secondary Row: Local Backups -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-                            <!-- Download Backup Button -->
-                            <button type="button" onclick="exportData()"
-                                class="w-full bg-[#F7F4ED] dark:bg-[#131714] hover:bg-[#EDE8DC] dark:hover:bg-[#202721] active:scale-[0.98] border border-[#C7D3C0] dark:border-[#8FA28A]/25 text-xs py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 text-[#1C241E] dark:text-[#F7F4ED] font-bold shadow-xs hover:border-[#8FA28A]/50 cursor-pointer">
-                                <i class="fa-solid fa-file-arrow-down text-xs text-[#8FA28A]"></i>
-                                <span>Export JSON Backup</span>
-                            </button>
-
-                            <!-- Import / Restore Button -->
-                            <div>
-                                <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importDataFromFile(event)">
-                                <button type="button" onclick="document.getElementById('import-json-input').click()"
-                                    class="w-full bg-[#F7F4ED] dark:bg-[#131714] hover:bg-[#EDE8DC] dark:hover:bg-[#202721] active:scale-[0.98] border border-[#C7D3C0] dark:border-[#8FA28A]/25 text-xs py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 text-[#5E7060] dark:text-[#A4B5A3] font-semibold hover:text-[#1C241E] dark:hover:text-[#F7F4ED] cursor-pointer">
-                                    <i class="fa-solid fa-file-arrow-up text-xs text-[#C8A96B]"></i>
-                                    <span>Import JSON Backup</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-
-                <!-- Right Column: Mutual Funds & Equity Stocks -->
-                <div class="space-y-6 w-full">
-
-                    <!-- Mutual Funds & SIP Tracker -->
-                    <div
-                        class="bg-[#FCFAF6]/90 dark:bg-[#1A201B]/90 backdrop-blur-xl border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 p-5 sm:p-6 rounded-2xl shadow-sm hover:shadow-md transition-shadow">
                         <div
-                            class="flex flex-wrap gap-2.5 justify-between items-center mb-5 pb-3 border-b border-[#C7D3C0]/60 dark:border-[#8FA28A]/15">
-                            <div class="flex items-center gap-2.5">
-                                <div
-                                    class="w-9 h-9 rounded-xl bg-[#8FA28A]/15 text-[#5A6D58] dark:text-[#8FA28A] flex items-center justify-center border border-[#8FA28A]/30 shadow-xs">
-                                    <i class="fa-solid fa-arrow-trend-up"></i>
+                            class="bg-white/95 dark:bg-[#0F1F1C]/95 backdrop-blur-xl border border-[#B0E4CC]/80 dark:border-[#285A48]/70 p-5 sm:p-6 rounded-2xl space-y-4 shadow-sm flex flex-col justify-between">
+                            <div class="space-y-3">
+                                <div class="flex items-center gap-2.5">
+                                    <div
+                                        class="w-9 h-9 rounded-xl bg-[#285A48] text-[#B0E4CC] flex items-center justify-center text-sm shadow-xs">
+                                        <i class="fa-solid fa-shield-halved"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-sm sm:text-base text-[#091413] dark:text-[#F2FAF6]">
+                                            Vault & Market Controls</h3>
+                                        <p class="text-[11px] text-[#285A48] dark:text-[#B0E4CC]/75">Security, alerts &
+                                            live market refresh</p>
+                                    </div>
                                 </div>
-                                <div>
-                                    <h2 class="font-bold text-base text-[#1C241E] dark:text-[#F7F4ED]">Mutual Funds &
-                                        SIP Portfolio</h2>
-                                    <p class="text-[11px] text-[#5E7060] dark:text-[#A4B5A3]">Live NAV tracking &
-                                        automated monthly SIP due alerts</p>
+
+                                <div
+                                    class="p-3.5 rounded-xl bg-[#EDF7F2] dark:bg-[#091413]/70 border border-[#B0E4CC]/70 dark:border-[#285A48] text-xs text-[#285A48] dark:text-[#B0E4CC]/80 space-y-1.5">
+                                    <div
+                                        class="flex items-center gap-2 font-semibold text-[#091413] dark:text-[#F2FAF6]">
+                                        <i class="fa-solid fa-envelope text-[#408A71]"></i>
+                                        <span>Automated Due Alerts Active</span>
+                                    </div>
+                                    <p class="text-[11px]">FD maturity, RD installments, LIC premiums & Mutual Fund SIP
+                                        alerts dispatch to <span
+                                            class="font-semibold">midhunmoorthiyedam@gmail.com</span>.</p>
                                 </div>
                             </div>
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span id="mf-total-pill"
-                                    class="text-[11px] font-extrabold text-[#4D5E4F] dark:text-[#C7D3C0] bg-[#C7D3C0]/30 px-2.5 py-1 rounded-xl tabular-nums">Total:
-                                    ₹0</span>
-                                <span id="mf-sip-pill"
-                                    class="text-[11px] font-extrabold text-[#967634] dark:text-[#C8A96B] bg-[#C8A96B]/20 border border-[#C8A96B]/35 px-2.5 py-1 rounded-xl tabular-nums">SIP:
-                                    ₹0/mo</span>
-                                <button type="button" onclick="addMFRow()"
-                                    class="text-xs bg-[#8FA28A] hover:bg-[#7D9178] active:scale-95 text-white px-3.5 py-1.5 rounded-xl transition duration-200 flex items-center gap-1.5 font-bold shadow-xs">
-                                    <i class="fa-solid fa-plus text-[10px]"></i>
-                                    <span>Add Fund</span>
+
+                            <div class="space-y-2.5 pt-2">
+                                <button type="button" id="edit-mode-toggle-btn" onclick="toggleEditMode()"
+                                    class="w-full bg-[#285A48] hover:bg-[#408A71] text-[#B0E4CC] hover:text-white text-xs py-3 px-3 rounded-xl transition flex items-center justify-center gap-2 font-bold shadow-xs cursor-pointer">
+                                    <i id="edit-mode-icon" class="fa-solid fa-pen-to-square"></i>
+                                    <span id="edit-mode-label">Enable Edit Mode (Read-Only)</span>
                                 </button>
-                            </div>
-                        </div>
-
-                        <!-- In-Card Alert Notification Notice for Mutual Funds SIP -->
-                        <div id="mf-card-alert-box"
-                            class="hidden mb-4 p-3.5 rounded-xl bg-[#8FA28A]/20 border border-[#8FA28A]/40 text-xs text-[#1C241E] dark:text-[#F7F4ED] flex items-center justify-between gap-3 shadow-xs transition-all">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <span
-                                    class="w-7 h-7 rounded-lg bg-[#8FA28A] text-white flex items-center justify-center font-bold shrink-0">
-                                    <i class="fa-solid fa-bell text-xs"></i>
-                                </span>
-                                <div id="mf-card-alert-text"
-                                    class="truncate sm:whitespace-normal font-medium text-[11px] sm:text-xs"></div>
-                            </div>
-                            <button onclick="document.getElementById('mf-card-alert-box').classList.add('hidden')"
-                                class="text-[#5E7060] hover:text-[#1C241E] dark:hover:text-white p-1 shrink-0"
-                                title="Dismiss">
-                                <i class="fa-solid fa-xmark text-xs"></i>
-                            </button>
-                        </div>
-
-                        <!-- Responsive scrollable table wrapper -->
-                        <div class="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
-                            <table class="w-full text-left text-xs min-w-[720px]">
-                                <thead>
-                                    <tr
-                                        class="text-[#5E7060] dark:text-[#A4B5A3] border-b border-[#C7D3C0] dark:border-[#8FA28A]/20 text-[10px] uppercase tracking-wider">
-                                        <th class="pb-2.5 font-bold min-w-[130px]">Fund Name</th>
-                                        <th class="pb-2.5 font-bold w-16">Units</th>
-                                        <th class="pb-2.5 font-bold min-w-[145px]">Scheme Code & NAV</th>
-                                        <th class="pb-2.5 font-bold w-24">Monthly SIP (₹)</th>
-                                        <th class="pb-2.5 font-bold min-w-[125px]">Next SIP Due Date</th>
-                                        <th class="pb-2.5 font-bold min-w-[110px]">SIP Status & Alert</th>
-                                        <th class="pb-2.5 text-right font-bold min-w-[80px]">Value</th>
-                                        <th class="pb-2.5 w-8"></th>
-                                    </tr>
-                                </thead>
-                                <tbody id="mf-table-body" class="divide-y divide-[#C7D3C0]/50 dark:divide-[#8FA28A]/15">
-                                    <!-- Dynamic rows inserted here -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <!-- Stocks Tracker -->
-                    <div
-                        class="bg-[#FCFAF6]/90 dark:bg-[#1A201B]/90 backdrop-blur-xl border border-[#C7D3C0]/80 dark:border-[#8FA28A]/20 p-5 sm:p-6 rounded-2xl shadow-sm hover:shadow-md transition-shadow">
-                        <div
-                            class="flex flex-wrap gap-2.5 justify-between items-center mb-5 pb-3 border-b border-[#C7D3C0]/60 dark:border-[#8FA28A]/15">
-                            <div class="flex items-center gap-2.5">
-                                <div
-                                    class="w-9 h-9 rounded-xl bg-[#C8A96B]/20 text-[#8C6B28] dark:text-[#C8A96B] flex items-center justify-center border border-[#C8A96B]/35 shadow-xs">
-                                    <i class="fa-solid fa-chart-line"></i>
-                                </div>
-                                <div>
-                                    <h2 class="font-bold text-base text-[#1C241E] dark:text-[#F7F4ED]">Equity Stocks
-                                        Portfolio</h2>
-                                    <p class="text-[11px] text-[#5E7060] dark:text-[#A4B5A3]">Direct shares & equities
-                                        holdings</p>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <button type="button" onclick="refreshData()"
+                                        class="w-full bg-[#EDF7F2] dark:bg-[#091413] hover:bg-[#B0E4CC]/40 dark:hover:bg-[#285A48]/40 border border-[#B0E4CC] dark:border-[#285A48] text-xs py-3 px-3 rounded-xl transition flex items-center justify-center gap-2 text-[#091413] dark:text-[#F2FAF6] font-bold shadow-xs cursor-pointer">
+                                        <i class="fa-solid fa-arrows-rotate text-[#408A71]"></i>
+                                        <span>Refresh Live Rates</span>
+                                    </button>
+                                    <button type="button" onclick="lockApp()"
+                                        class="w-full bg-[#285A48]/15 dark:bg-[#285A48]/45 hover:bg-[#285A48]/25 border border-[#285A48]/30 dark:border-[#408A71]/40 text-xs py-3 px-3 rounded-xl transition flex items-center justify-center gap-2 text-[#285A48] dark:text-[#B0E4CC] font-bold shadow-xs cursor-pointer">
+                                        <i class="fa-solid fa-lock"></i>
+                                        <span>Lock Vault Now</span>
+                                    </button>
                                 </div>
                             </div>
-                            <button onclick="addStockRow()"
-                                class="text-xs bg-[#C8A96B] hover:bg-[#B89858] active:scale-95 text-[#131714] px-3.5 py-2 rounded-xl transition duration-200 flex items-center gap-1.5 font-bold shadow-sm shadow-[#C8A96B]/25">
-                                <i class="fa-solid fa-plus text-[10px]"></i>
-                                <span>Add Stock</span>
-                            </button>
-                        </div>
-
-                        <!-- Responsive scrollable table wrapper -->
-                        <div class="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
-                            <table class="w-full text-left text-xs min-w-[500px]">
-                                <thead>
-                                    <tr
-                                        class="text-[#5E7060] dark:text-[#A4B5A3] border-b border-[#C7D3C0] dark:border-[#8FA28A]/20 text-[10px] uppercase tracking-wider">
-                                        <th class="pb-2.5 font-bold min-w-[140px]">Ticker / Company</th>
-                                        <th class="pb-2.5 font-bold w-20">Quantity</th>
-                                        <th class="pb-2.5 font-bold w-24">Buy Price</th>
-                                        <th class="pb-2.5 text-right font-bold min-w-[85px]">Value</th>
-                                        <th class="pb-2.5 w-8"></th>
-                                    </tr>
-                                </thead>
-                                <tbody id="stocks-table-body"
-                                    class="divide-y divide-[#C7D3C0]/50 dark:divide-[#8FA28A]/15">
-                                    <!-- Dynamic rows inserted here -->
-                                </tbody>
-                            </table>
                         </div>
                     </div>
-
-                </div>
+                </section>
 
             </div>
         </main>
 
-        <!-- Minimalist Luxury Footer -->
-        <footer
-            class="border-t border-[#C7D3C0]/60 dark:border-[#8FA28A]/15 py-4 px-4 text-center text-xs text-[#5E7060] dark:text-[#A4B5A3] mt-auto">
-            <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
-                <span class="font-medium text-[11px]">MI-AS Wealth • Private & Encrypted Capital Management</span>
-                <span class="text-[11px] font-mono text-[#5E7060]/70 dark:text-[#A4B5A3]/70">Real-time valuation
-                    active</span>
+        <!-- MOBILE FLOATING GLASS DOCK NAVIGATION (< md) -->
+        <nav aria-label="Mobile Bottom Navigation"
+            class="md:hidden fixed bottom-3 inset-x-3 z-40 rounded-3xl bg-white/90 dark:bg-[#0B1815]/90 backdrop-blur-2xl border border-[#B0E4CC]/80 dark:border-[#285A48]/80 shadow-[0_10px_35px_rgba(9,20,19,0.28)] pb-[env(safe-area-inset-bottom)]">
+            <div class="grid grid-cols-5 h-16 px-1.5 py-1.5 gap-1">
+                <button type="button" onclick="switchMainTab('overview')" data-tab-btn="overview"
+                    class="nav-tab-mobile active-tab-mobile relative flex flex-col items-center justify-center gap-1 rounded-2xl transition-all duration-200 active:scale-95 cursor-pointer">
+                    <i class="fa-solid fa-chart-pie text-[15px] transition-transform duration-200"></i>
+                    <span class="text-[10px] font-bold tracking-tight">Overview</span>
+                </button>
+                <button type="button" onclick="switchMainTab('safe')" data-tab-btn="safe"
+                    class="nav-tab-mobile relative flex flex-col items-center justify-center gap-1 rounded-2xl transition-all duration-200 active:scale-95 cursor-pointer">
+                    <i class="fa-solid fa-vault text-[15px] transition-transform duration-200"></i>
+                    <span class="text-[10px] font-bold tracking-tight">Safe</span>
+                </button>
+                <button type="button" onclick="switchMainTab('invest')" data-tab-btn="invest"
+                    class="nav-tab-mobile relative flex flex-col items-center justify-center gap-1 rounded-2xl transition-all duration-200 active:scale-95 cursor-pointer">
+                    <i class="fa-solid fa-arrow-trend-up text-[15px] transition-transform duration-200"></i>
+                    <span class="text-[10px] font-bold tracking-tight">Invest</span>
+                </button>
+                <button type="button" onclick="switchMainTab('gold')" data-tab-btn="gold"
+                    class="nav-tab-mobile relative flex flex-col items-center justify-center gap-1 rounded-2xl transition-all duration-200 active:scale-95 cursor-pointer">
+                    <i class="fa-solid fa-coins text-[15px] transition-transform duration-200"></i>
+                    <span class="text-[10px] font-bold tracking-tight">Gold</span>
+                </button>
+                <button type="button" onclick="switchMainTab('sync')" data-tab-btn="sync"
+                    class="nav-tab-mobile relative flex flex-col items-center justify-center gap-1 rounded-2xl transition-all duration-200 active:scale-95 cursor-pointer">
+                    <i class="fa-solid fa-cloud-arrow-up text-[15px] transition-transform duration-200"></i>
+                    <span class="text-[10px] font-bold tracking-tight">Sync</span>
+                </button>
             </div>
-        </footer>
+        </nav>
+
     </div>
 
     <!-- Core Application Logic Engine -->
