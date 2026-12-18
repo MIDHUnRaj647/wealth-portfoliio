@@ -395,7 +395,9 @@ function applyEditModeState() {
     }
 }
 
-async function initDashboard() {
+let hasAutoSyncedOnLoad = false;
+
+async function initDashboard(skipAutoSync = false) {
     if (!state.goldPurity) state.goldPurity = '22K';
     document.getElementById('gold-grams').value = state.goldGrams || '';
     document.getElementById('savings-amt').value = state.savings || '';
@@ -416,6 +418,11 @@ async function initDashboard() {
     fetchAllStockPrices(false);
     switchMainTab(sessionStorage.getItem('activeMainTab') || 'overview');
     applyEditModeState();
+
+    if (!skipAutoSync && !hasAutoSyncedOnLoad && getSupabaseClient()) {
+        hasAutoSyncedOnLoad = true;
+        syncCloudData(true);
+    }
 }
 
 async function fetchLiveMarketData(isManual = false) {
@@ -2447,7 +2454,7 @@ async function pullFromSupabaseCloud() {
         if (data && data.data && typeof data.data === 'object' && !isPortfolioEmpty(data.data)) {
             state = data.data;
             localStorage.setItem('family_wealth_state', JSON.stringify(state));
-            initDashboard();
+            initDashboard(true);
             updateDiskSyncBadge("Cloud Data Synced", true);
             showNotificationBanner("☁️ Successfully pulled latest portfolio data from Supabase Cloud!", false, null, 'cloud');
         } else {
@@ -2489,11 +2496,11 @@ async function pushToSupabaseCloud() {
     }
 }
 
-// Master Sync Cloud Function (Header button)
-async function syncCloudData() {
+// Master Sync Cloud Function (Header button & auto-load sync)
+async function syncCloudData(isAutoLoad = false) {
     const client = getSupabaseClient();
     if (!client) {
-        syncWithDiskFile();
+        if (!isAutoLoad) syncWithDiskFile();
         return;
     }
 
@@ -2521,12 +2528,14 @@ async function syncCloudData() {
             // Pull from cloud
             state = data.data;
             localStorage.setItem('family_wealth_state', JSON.stringify(state));
-            initDashboard();
+            initDashboard(true);
             updateDiskSyncBadge("Cloud Data Synced", true);
             showNotificationBanner("☁️ Pulled latest portfolio data from Supabase Cloud!", false, null, 'cloud');
         } else {
             updateDiskSyncBadge("Cloud Connected", true);
-            showNotificationBanner("☁️ Cloud database connected and ready.", false, null, 'cloud');
+            if (!isAutoLoad) {
+                showNotificationBanner("☁️ Cloud database connected and ready.", false, null, 'cloud');
+            }
         }
     } catch (err) {
         console.error("Supabase sync error:", err);
